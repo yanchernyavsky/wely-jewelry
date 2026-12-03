@@ -41,8 +41,8 @@
     .input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(168,132,92,.15); }
     .input::placeholder { color: #a8a29e; }
     .byn-sign {
-      display: inline-block; width: .58em; height: .72em;
-      vertical-align: -.06em; margin-left: .18em; flex: none;
+      display: inline-block; width: .56em; height: .70em;
+      vertical-align: 0; margin-left: .12em; flex: none;
     }
     .search-input { padding-left: 2.5rem; }
     @media (min-width: 640px) { .filter-select { width: 12rem; } }
@@ -157,12 +157,22 @@
 
     .btn-primary { background: var(--alt-yellow); color: #141414; }
     .btn-primary:hover { background: #e8d43f; }
+    .btn-sell { background: var(--alt-mint); color: #0d2a1b; border: 1px solid #7fe1b2; }
+    .btn-sell:hover { background: #86e7ba; }
     .btn-ghost { background: var(--alt-panel2); border-color: var(--alt-line); color: #d9d9e2; }
     .btn-ghost:hover { background: #22222a; color: #fff; border-color: #3a3a44; }
     .icon-btn { color: var(--alt-muted); }
     .icon-btn:hover { background: #202027; color: #fff; }
 
     .input { background: #0f0f12; border-color: #2a2a32; color: var(--alt-text); }
+    select.input {
+      -webkit-appearance: none; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239a9aa6' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right .85rem center;
+      background-size: 12px 12px;
+      padding-right: 2.3rem;
+    }
     .input:focus { border-color: var(--alt-yellow); box-shadow: 0 0 0 3px rgba(242, 223, 79, .15); }
     .input::placeholder { color: #6c6c78; }
     .label { color: #8b8b97; }
@@ -176,8 +186,8 @@
     .tab-active:hover { color: #141414; }
 
     .cat-chip {
-      background: #2b2b33; color: #d7d7e2;
-      box-shadow: inset 0 0 0 1px #3d3d47;
+      background: #34343e; color: #e6e6ef;
+      box-shadow: inset 0 0 0 1px #4a4a56;
     }
     .badge.bg-emerald-50 { background: rgba(157, 240, 196, .14) !important; }
     .badge.text-emerald-700 { color: var(--alt-mint) !important; }
@@ -1075,7 +1085,7 @@
 
       const sellButton = isSold
         ? '<span class="text-[10px] uppercase tracking-[0.16em] text-stone-300">Продажа</span>'
-        : '<button type="button" data-action="sell" data-id="' + id + '" class="btn-primary btn-sm">Продать</button>';
+        : '<button type="button" data-action="sell" data-id="' + id + '" class="btn-primary btn-sm btn-sell">Продать</button>';
 
       return '<article class="flex flex-col rounded-2xl border border-stone-200 bg-white p-4 transition hover:border-stone-300 hover:shadow-[0_8px_24px_-16px_rgba(28,25,23,0.35)]">' +
         '<div class="flex items-start justify-between gap-2">' +
