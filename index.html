@@ -7,10 +7,6 @@
   <meta name="theme-color" content="#f7f4ef">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><text y='19' font-size='20'>💎</text></svg>">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -18,8 +14,7 @@
         extend: {
           colors: { gold: '#a8845c', cream: '#f7f4ef' },
           fontFamily: {
-            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-            serif: ['"Cormorant Garamond"', 'Georgia', 'serif']
+            sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif']
           }
         }
       }
@@ -129,7 +124,7 @@
             <path d="M6 3h12l3 6-9 12L3 9Z"/><path d="M3 9h18"/><path d="m9 3 3 6 3-6"/><path d="m9 9 3 12 3-12"/>
           </svg>
         </div>
-        <h1 class="font-serif text-3xl tracking-wide text-stone-900">Wely Jewelry</h1>
+        <h1 class="text-3xl tracking-wide text-stone-900">Wely Jewelry</h1>
         <p class="mt-1 text-sm text-stone-500">Учёт и реализация украшений</p>
       </div>
 
@@ -155,7 +150,7 @@
             </svg>
           </span>
           <div>
-            <p class="font-serif text-lg leading-none tracking-wide text-stone-900">Wely Jewelry</p>
+            <p class="text-lg leading-none tracking-wide text-stone-900">Wely Jewelry</p>
             <p class="mt-1 text-[10px] uppercase tracking-[0.2em] text-stone-400">Inventory</p>
           </div>
         </div>
@@ -230,7 +225,7 @@
       <section id="chartSection" class="mt-5 hidden rounded-2xl border border-stone-200 bg-white p-4 sm:p-6">
         <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <h2 class="font-serif text-xl text-stone-900">Продажи по дням</h2>
+            <h2 class="text-xl text-stone-900">Продажи по дням</h2>
             <p class="mt-0.5 text-xs text-stone-400">Выручка (столбцы) и количество проданных изделий (линия)</p>
           </div>
         </div>
@@ -246,7 +241,7 @@
       <section class="mt-6 sm:mt-8">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-baseline gap-3">
-            <h2 id="listTitle" class="font-serif text-2xl text-stone-900">Все изделия</h2>
+            <h2 id="listTitle" class="text-2xl text-stone-900">Все изделия</h2>
             <span id="listCount" class="text-xs text-stone-400"></span>
           </div>
           <button id="addBtn" type="button" class="btn-primary w-full sm:w-auto">
@@ -260,7 +255,7 @@
         <div id="itemsGrid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
 
         <div id="emptyState" class="hidden rounded-2xl border border-dashed border-stone-300 bg-white/50 px-6 py-14 text-center">
-          <p id="emptyTitle" class="font-serif text-xl text-stone-700">Коллекция пока пуста</p>
+          <p id="emptyTitle" class="text-xl text-stone-700">Коллекция пока пуста</p>
           <p id="emptyText" class="mx-auto mt-2 max-w-sm text-sm text-stone-400">Добавьте первое изделие, чтобы начать вести учёт.</p>
           <button id="emptyAddBtn" type="button" class="btn-primary mt-5">Добавить изделие</button>
         </div>
@@ -276,7 +271,7 @@
   <div id="modalAdd" class="js-modal fixed inset-0 z-50 hidden items-end justify-center bg-stone-900/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-6">
     <div class="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white shadow-xl sm:rounded-2xl">
       <div class="flex items-center justify-between border-b border-stone-100 px-5 py-4 sm:px-6">
-        <h3 class="font-serif text-xl text-stone-900">Новое изделие</h3>
+        <h3 class="text-xl text-stone-900">Новое изделие</h3>
         <button type="button" data-close class="icon-btn" aria-label="Закрыть">✕</button>
       </div>
       <form id="addForm" class="space-y-4 p-5 sm:p-6">
@@ -296,7 +291,7 @@
             </select>
           </div>
           <div>
-            <label for="addPrice" class="label">Цена, ₽</label>
+            <label for="addPrice" class="label">Цена, Br</label>
             <input id="addPrice" type="number" min="0" step="0.01" class="input" placeholder="0">
           </div>
         </div>
@@ -319,7 +314,7 @@
       <div class="flex items-start justify-between gap-3 border-b border-stone-100 px-5 py-4 sm:px-6">
         <div>
           <p class="text-[10px] uppercase tracking-[0.18em] text-stone-400">Оформить продажу</p>
-          <h3 id="sellItemName" class="mt-0.5 font-serif text-xl leading-tight text-stone-900"></h3>
+          <h3 id="sellItemName" class="mt-0.5 text-xl leading-tight text-stone-900"></h3>
         </div>
         <button type="button" data-close class="icon-btn" aria-label="Закрыть">✕</button>
       </div>
@@ -331,7 +326,7 @@
             <input id="sellDate" type="date" class="input" required>
           </div>
           <div>
-            <label for="sellPrice" class="label">Цена продажи, ₽</label>
+            <label for="sellPrice" class="label">Цена продажи, Br</label>
             <input id="sellPrice" type="number" min="0" step="0.01" class="input" required>
           </div>
         </div>
@@ -353,7 +348,7 @@
   <div id="modalEdit" class="js-modal fixed inset-0 z-50 hidden items-end justify-center bg-stone-900/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-6">
     <div class="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white shadow-xl sm:rounded-2xl">
       <div class="flex items-center justify-between border-b border-stone-100 px-5 py-4 sm:px-6">
-        <h3 class="font-serif text-xl text-stone-900">Редактировать</h3>
+        <h3 class="text-xl text-stone-900">Редактировать</h3>
         <button type="button" data-close class="icon-btn" aria-label="Закрыть">✕</button>
       </div>
       <form id="editForm" class="space-y-4 p-5 sm:p-6">
@@ -374,7 +369,7 @@
             </select>
           </div>
           <div>
-            <label for="editPrice" class="label">Цена, ₽</label>
+            <label for="editPrice" class="label">Цена, Br</label>
             <input id="editPrice" type="number" min="0" step="0.01" class="input">
           </div>
         </div>
@@ -392,7 +387,7 @@
               <input id="editSaleDate" type="date" class="input">
             </div>
             <div>
-              <label for="editSalePrice" class="label">Цена продажи, ₽</label>
+              <label for="editSalePrice" class="label">Цена продажи, Br</label>
               <input id="editSalePrice" type="number" min="0" step="0.01" class="input">
             </div>
           </div>
@@ -555,11 +550,11 @@
     function money(value) {
       const num = numberOrNull(value);
       if (num === null) return '—';
-      return moneyFormat.format(num) + ' ₽';
+      return moneyFormat.format(num) + '\u00A0Br';
     }
 
     function compactMoney(value) {
-      return compactFormat.format(Number(value) || 0) + ' ₽';
+      return compactFormat.format(Number(value) || 0) + '\u00A0Br';
     }
 
     function pad2(value) {
@@ -817,7 +812,7 @@
     function statCard(label, value, sub, extraClass) {
       return '<div class="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 ' + (extraClass || '') + '">' +
         '<p class="text-[10px] font-medium uppercase tracking-[0.16em] text-stone-400 sm:text-[11px]">' + esc(label) + '</p>' +
-        '<p class="mt-1.5 font-serif text-[26px] leading-tight text-stone-900 sm:text-4xl">' + value + '</p>' +
+        '<p class="mt-1.5 text-[26px] leading-tight text-stone-900 sm:text-4xl">' + value + '</p>' +
         (sub ? '<p class="mt-1 text-[11px] text-stone-400 sm:text-xs">' + esc(sub) + '</p>' : '') +
         '</div>';
     }
@@ -975,7 +970,7 @@
       const revenue = dates.map((date) => Math.round(grouped[date].revenue * 100) / 100);
       const counts = dates.map((date) => grouped[date].count);
 
-      Chart.defaults.font.family = "'Inter', ui-sans-serif, system-ui, sans-serif";
+      Chart.defaults.font.family = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
       Chart.defaults.font.size = 11;
       Chart.defaults.color = '#78716c';
 
@@ -986,7 +981,7 @@
           datasets: [
             {
               type: 'bar',
-              label: 'Выручка, ₽',
+              label: 'Выручка, Br',
               data: revenue,
               yAxisID: 'y',
               backgroundColor: 'rgba(168, 132, 92, 0.8)',
