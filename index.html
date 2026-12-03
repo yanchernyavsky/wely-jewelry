@@ -754,7 +754,12 @@
         }
         if (data && data.error) throw new Error(data.error);
 
-        await fetchItems();
+        if (Array.isArray(data.items)) {
+          items = data.items;
+          render();
+        } else {
+          await fetchItems();
+        }
         showToast(successMessage);
         return true;
       } catch (err) {
@@ -763,6 +768,31 @@
         return false;
       } finally {
         setLoading(false);
+      }
+    }
+
+    async function syncMutation(request, successMessage, prevItems) {
+      try {
+        const data = await request();
+        if (isUnauthorized(data)) {
+          handleUnauthorized();
+          return false;
+        }
+        if (data && data.error) throw new Error(data.error);
+        if (Array.isArray(data.items)) {
+          items = data.items;
+          render();
+        }
+        showToast(successMessage);
+        return true;
+      } catch (err) {
+        if (err && err.message === 'Unauthorized') return false;
+        if (prevItems) {
+          items = prevItems;
+          render();
+        }
+        showToast(err && err.message ? err.message : 'Не удалось выполнить действие', 'error');
+        return false;
       }
     }
 
@@ -1185,10 +1215,14 @@
       const confirmed = window.confirm('Удалить «' + (item.Item || 'изделие') + '»?\nЭто действие нельзя отменить.');
       if (!confirmed) return;
 
-      await runMutation(
+      const prev = items.slice();
+      items = items.filter((it) => String(it.ID) !== String(item.ID));
+      render();
+
+      syncMutation(
         () => api.post({ action: 'delete', id: item.ID }),
         'Изделие удалено',
-        null
+        prev
       );
     }
 
@@ -1234,19 +1268,29 @@
 
       els.sellError.classList.add('hidden');
 
-      const success = await runMutation(
-        () => api.post({
-          action: 'sell',
-          id: els.sellId.value,
-          saleDate: els.sellDate.value,
-          salePrice: els.sellPrice.value === '' ? null : parseNumber(els.sellPrice.value),
-          buyer: els.sellBuyer.value.trim()
-        }),
-        'Продажа оформлена',
-        els.sellError
-      );
+      const id = els.sellId.value;
+      const saleDate = els.sellDate.value;
+      const salePrice = els.sellPrice.value === '' ? null : parseNumber(els.sellPrice.value);
+      const buyer = els.sellBuyer.value.trim();
 
-      if (success) closeModal(els.modalSell);
+      const prev = items.slice();
+      items = items.map((it) => {
+        if (String(it.ID) !== String(id)) return it;
+        return Object.assign({}, it, {
+          Status: 'Sold',
+          SaleDate: saleDate,
+          SalePrice: salePrice !== null ? salePrice : it.ListPrice,
+          Buyer: buyer
+        });
+      });
+      render();
+      closeModal(els.modalSell);
+
+      syncMutation(
+        () => api.post({ action: 'sell', id: id, saleDate: saleDate, salePrice: salePrice, buyer: buyer }),
+        'Продажа оформлена',
+        prev
+      );
     });
 
     els.editStatus.addEventListener('change', () => {
@@ -1273,28 +1317,45 @@
 
       els.editError.classList.add('hidden');
 
+      const id = els.editId.value;
       const isSold = els.editStatus.value === 'Sold';
+      const listPrice = parseNumber(els.editPrice.value);
+      const saleDate = isSold ? els.editSaleDate.value : '';
+      const salePrice = isSold
+        ? (els.editSalePrice.value === '' ? null : parseNumber(els.editSalePrice.value))
+        : null;
+      const buyer = isSold ? els.editBuyer.value.trim() : '';
+      const payload = {
+        action: 'update',
+        id: id,
+        item: name,
+        category: els.editCategory.value,
+        listPrice: listPrice,
+        status: els.editStatus.value,
+        saleDate: saleDate,
+        salePrice: isSold ? salePrice : '',
+        buyer: buyer,
+        notes: els.editNotes.value.trim()
+      };
 
-      const success = await runMutation(
-        () => api.post({
-          action: 'update',
-          id: els.editId.value,
-          item: name,
-          category: els.editCategory.value,
-          listPrice: parseNumber(els.editPrice.value),
-          status: els.editStatus.value,
-          saleDate: isSold ? els.editSaleDate.value : '',
-          salePrice: isSold
-            ? (els.editSalePrice.value === '' ? null : parseNumber(els.editSalePrice.value))
-            : '',
-          buyer: isSold ? els.editBuyer.value.trim() : '',
-          notes: els.editNotes.value.trim()
-        }),
-        'Изменения сохранены',
-        els.editError
-      );
+      const prev = items.slice();
+      items = items.map((it) => {
+        if (String(it.ID) !== String(id)) return it;
+        return Object.assign({}, it, {
+          Item: name,
+          Category: payload.category,
+          ListPrice: listPrice,
+          Status: payload.status,
+          SaleDate: saleDate,
+          SalePrice: isSold ? (salePrice !== null ? salePrice : listPrice) : null,
+          Buyer: buyer,
+          Notes: payload.notes
+        });
+      });
+      render();
+      closeModal(els.modalEdit);
 
-      if (success) closeModal(els.modalEdit);
+      syncMutation(() => api.post(payload), 'Изменения сохранены', prev);
     });
 
     /* ============================================================
