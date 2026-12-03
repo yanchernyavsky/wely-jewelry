@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wely Jewelry — учёт украшений</title>
+  <meta name="theme-color" content="#f7f4ef">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><text y='19' font-size='20'>💎</text></svg>">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { gold: '#a8845c', cream: '#f7f4ef' },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root { --gold: #a8845c; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { background: #f7f4ef; }
+    * { -webkit-tap-highlight-color: transparent; }
+
+    .label {
+      display: block; margin-bottom: 6px;
+      font-size: 11px; font-weight: 500; letter-spacing: .12em;
+      text-transform: uppercase; color: #78716c;
+    }
+    .input {
+      width: 100%; border: 1px solid #e7e5e4; border-radius: 12px;
+      background: #fff; padding: 10px 14px; font-size: 14px; color: #292524;
+      outline: none; transition: border-color .15s, box-shadow .15s;
+    }
+    .input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(168,132,92,.15); }
+    .input::placeholder { color: #a8a29e; }
+    .search-input { padding-left: 2.5rem; }
+    @media (min-width: 640px) { .filter-select { width: 12rem; } }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border-radius: 9999px; background: #1c1917; color: #fff;
+      padding: 10px 20px; font-size: 14px; font-weight: 500;
+      border: 1px solid transparent; transition: background .15s, opacity .15s;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: #44403c; }
+    .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
+    .btn-primary.btn-sm { padding: 6px 14px; font-size: 12px; }
+
+    .btn-ghost {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border-radius: 9999px; border: 1px solid #e7e5e4; background: #fff;
+      padding: 8px 16px; font-size: 14px; color: #57534e; cursor: pointer;
+      transition: border-color .15s, color .15s;
+    }
+    .btn-ghost:hover { border-color: #d6d3d1; color: #1c1917; }
+
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 36px; width: 36px; border-radius: 9999px;
+      color: #78716c; cursor: pointer; transition: background .15s, color .15s;
+      background: transparent; border: none;
+    }
+    .icon-btn:hover { background: #f5f5f4; color: #1c1917; }
+
+    .chip {
+      border-radius: 9999px; border: 1px solid #e7e5e4; background: #fff;
+      padding: 6px 12px; font-size: 12px; font-weight: 500; color: #57534e;
+      cursor: pointer; transition: border-color .15s, color .15s, background .15s;
+    }
+    .chip:hover { border-color: #d6d3d1; color: #1c1917; }
+
+    .tab {
+      flex: 1; white-space: nowrap; border-radius: 9999px;
+      padding: 8px 16px; font-size: 14px; font-weight: 500;
+      color: #78716c; border: none; background: transparent; cursor: pointer;
+      transition: color .15s, background .15s;
+    }
+    .tab:hover { color: #1c1917; }
+    .tab-active { background: #1c1917; color: #fff; }
+    .tab-active:hover { color: #fff; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 9999px; padding: 4px 10px;
+      font-size: 10px; font-weight: 500; letter-spacing: .04em;
+      text-transform: uppercase; white-space: nowrap;
+    }
+
+    .form-error {
+      display: block; border-radius: 10px; background: #fef2f2;
+      padding: 8px 12px; font-size: 12px; color: #dc2626;
+    }
+
+    .js-modal { animation: fadeIn .15s ease-out; }
+    .js-modal > div { animation: modalIn .2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (min-width: 640px) {
+      .tab { flex: none; }
+    }
+  </style>
+</head>
+
+<body class="font-sans text-stone-800 antialiased">
+
+  <!-- ============================ LOGIN ============================ -->
+  <div id="loginScreen" class="fixed inset-0 z-[60] flex items-center justify-center bg-cream px-5">
+    <div class="w-full max-w-sm">
+      <div class="mb-8 text-center">
+        <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-stone-300 bg-white text-stone-700">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 3h12l3 6-9 12L3 9Z"/><path d="M3 9h18"/><path d="m9 3 3 6 3-6"/><path d="m9 9 3 12 3-12"/>
+          </svg>
+        </div>
+        <h1 class="font-serif text-3xl tracking-wide text-stone-900">Wely Jewelry</h1>
+        <p class="mt-1 text-sm text-stone-500">Учёт и реализация украшений</p>
+      </div>
+
+      <form id="loginForm" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+        <label for="passwordInput" class="label">Пароль</label>
+        <input id="passwordInput" type="password" class="input" placeholder="Введите пароль" autocomplete="current-password" required>
+        <p id="loginError" class="mt-2 hidden text-sm text-red-600"></p>
+        <button id="loginBtn" type="submit" class="btn-primary mt-5 w-full">Войти</button>
+        <p class="mt-4 text-center text-xs text-stone-400">Доступ только для владельца коллекции</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================ APP ============================ -->
+  <div id="app" class="hidden min-h-screen flex-col">
+
+    <header class="sticky top-0 z-30 border-b border-stone-200/80 bg-cream/85 backdrop-blur">
+      <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-9 w-9 items-center justify-center rounded-full border border-stone-300 bg-white text-stone-700">
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 3h12l3 6-9 12L3 9Z"/><path d="M3 9h18"/><path d="m9 3 3 6 3-6"/>
+            </svg>
+          </span>
+          <div>
+            <p class="font-serif text-lg leading-none tracking-wide text-stone-900">Wely Jewelry</p>
+            <p class="mt-1 text-[10px] uppercase tracking-[0.2em] text-stone-400">Inventory</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1">
+          <button id="refreshBtn" type="button" class="icon-btn" title="Обновить данные" aria-label="Обновить данные">
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
+            </svg>
+          </button>
+          <button id="logoutBtn" type="button" class="btn-ghost">Выйти</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
+
+      <!-- Summary cards -->
+      <section id="stats" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-2"></section>
+
+      <!-- Controls -->
+      <section class="mt-6 sm:mt-8">
+        <div class="flex flex-col gap-4">
+          <div id="tabs" class="grid w-full grid-cols-3 gap-1 rounded-full border border-stone-200 bg-white p-1 sm:inline-flex sm:w-auto sm:self-start">
+            <button type="button" data-tab="all" class="tab">Все <span class="js-count ml-1 text-[10px] opacity-60">0</span></button>
+            <button type="button" data-tab="stock" class="tab">В наличии <span class="js-count ml-1 text-[10px] opacity-60">0</span></button>
+            <button type="button" data-tab="sold" class="tab">Продано <span class="js-count ml-1 text-[10px] opacity-60">0</span></button>
+          </div>
+
+          <div class="rounded-2xl border border-stone-200 bg-white p-3 sm:p-4">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div class="relative flex-1">
+                <svg class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+                </svg>
+                <input id="searchInput" type="search" class="input search-input" placeholder="Поиск по названию или покупателю">
+              </div>
+              <select id="categoryFilter" class="input filter-select">
+                <option value="">Все категории</option>
+                <option value="Кольцо">Кольцо</option>
+                <option value="Серьги">Серьги</option>
+                <option value="Подвеска">Подвеска</option>
+                <option value="Браслет">Браслет</option>
+                <option value="Другое">Другое</option>
+              </select>
+            </div>
+
+            <div id="dateFilters" class="mt-3 hidden border-t border-stone-100 pt-3">
+              <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+                <div class="flex items-end gap-2">
+                  <div class="flex-1 sm:flex-none">
+                    <label for="dateFrom" class="label">От</label>
+                    <input id="dateFrom" type="date" class="input">
+                  </div>
+                  <div class="flex-1 sm:flex-none">
+                    <label for="dateTo" class="label">До</label>
+                    <input id="dateTo" type="date" class="input">
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5 sm:ml-auto">
+                  <button type="button" class="chip" data-range="month">За этот месяц</button>
+                  <button type="button" class="chip" data-range="last">За прошлый месяц</button>
+                  <button type="button" class="chip" data-range="all">За всё время</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sales chart -->
+      <section id="chartSection" class="mt-5 hidden rounded-2xl border border-stone-200 bg-white p-4 sm:p-6">
+        <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 class="font-serif text-xl text-stone-900">Продажи по дням</h2>
+            <p class="mt-0.5 text-xs text-stone-400">Выручка (столбцы) и количество проданных изделий (линия)</p>
+          </div>
+        </div>
+        <div class="relative h-64 sm:h-80">
+          <canvas id="salesChart"></canvas>
+          <div id="chartEmpty" class="absolute inset-0 hidden items-center justify-center text-sm text-stone-400">
+            Нет продаж за выбранный период
+          </div>
+        </div>
+      </section>
+
+      <!-- List -->
+      <section class="mt-6 sm:mt-8">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-baseline gap-3">
+            <h2 id="listTitle" class="font-serif text-2xl text-stone-900">Все изделия</h2>
+            <span id="listCount" class="text-xs text-stone-400"></span>
+          </div>
+          <button id="addBtn" type="button" class="btn-primary w-full sm:w-auto">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            Добавить изделие
+          </button>
+        </div>
+
+        <div id="itemsGrid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+        <div id="emptyState" class="hidden rounded-2xl border border-dashed border-stone-300 bg-white/50 px-6 py-14 text-center">
+          <p id="emptyTitle" class="font-serif text-xl text-stone-700">Коллекция пока пуста</p>
+          <p id="emptyText" class="mx-auto mt-2 max-w-sm text-sm text-stone-400">Добавьте первое изделие, чтобы начать вести учёт.</p>
+          <button id="emptyAddBtn" type="button" class="btn-primary mt-5">Добавить изделие</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-stone-200/70 py-6 text-center text-[11px] tracking-wide text-stone-400">
+      Wely Jewelry · данные хранятся в Google Таблице
+    </footer>
+  </div>
+
+  <!-- ============================ ADD MODAL ============================ -->
+  <div id="modalAdd" class="js-modal fixed inset-0 z-50 hidden items-end justify-center bg-stone-900/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-6">
+    <div class="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white shadow-xl sm:rounded-2xl">
+      <div class="flex items-center justify-between border-b border-stone-100 px-5 py-4 sm:px-6">
+        <h3 class="font-serif text-xl text-stone-900">Новое изделие</h3>
+        <button type="button" data-close class="icon-btn" aria-label="Закрыть">✕</button>
+      </div>
+      <form id="addForm" class="space-y-4 p-5 sm:p-6">
+        <div>
+          <label for="addItem" class="label">Название *</label>
+          <input id="addItem" class="input" placeholder="Например, кольцо «Аврора»" required>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="addCategory" class="label">Категория</label>
+            <select id="addCategory" class="input">
+              <option value="Кольцо">Кольцо</option>
+              <option value="Серьги">Серьги</option>
+              <option value="Подвеска">Подвеска</option>
+              <option value="Браслет">Браслет</option>
+              <option value="Другое">Другое</option>
+            </select>
+          </div>
+          <div>
+            <label for="addPrice" class="label">Цена, ₽</label>
+            <input id="addPrice" type="number" min="0" step="0.01" class="input" placeholder="0">
+          </div>
+        </div>
+        <div>
+          <label for="addNotes" class="label">Заметки</label>
+          <textarea id="addNotes" rows="3" class="input resize-none" placeholder="Материалы, размер, упаковка…"></textarea>
+        </div>
+        <p id="addError" class="form-error hidden"></p>
+        <div class="flex gap-2 pt-1">
+          <button type="button" data-close class="btn-ghost flex-1">Отмена</button>
+          <button type="submit" class="btn-primary flex-1">Добавить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================ SELL MODAL ============================ -->
+  <div id="modalSell" class="js-modal fixed inset-0 z-50 hidden items-end justify-center bg-stone-900/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-6">
+    <div class="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white shadow-xl sm:rounded-2xl">
+      <div class="flex items-start justify-between gap-3 border-b border-stone-100 px-5 py-4 sm:px-6">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.18em] text-stone-400">Оформить продажу</p>
+          <h3 id="sellItemName" class="mt-0.5 font-serif text-xl leading-tight text-stone-900"></h3>
+        </div>
+        <button type="button" data-close class="icon-btn" aria-label="Закрыть">✕</button>
+      </div>
+      <form id="sellForm" class="space-y-4 p-5 sm:p-6">
+        <input id="sellId" type="hidden">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="sellDate" class="label">Дата продажи</label>
+            <input id="sellDate" type="date" class="input" required>
+          </div>
+          <div>
+            <label for="sellPrice" class="label">Цена продажи, ₽</label>
+            <input id="sellPrice" type="number" min="0" step="0.01" class="input" required>
+          </div>
+        </div>
+        <div>
+          <label for="sellBuyer" class="label">Покупатель</label>
+          <input id="sellBuyer" class="input" placeholder="Имя или контакт (необязательно)">
+        </div>
+        <p class="text-[11px] leading-relaxed text-stone-400">Цена подставлена из витринной — измените её, если была скидка.</p>
+        <p id="sellError" class="form-error hidden"></p>
+        <div class="flex gap-2 pt-1">
+          <button type="button" data-close class="btn-ghost flex-1">Отмена</button>
+          <button type="submit" class="btn-primary flex-1">Продано</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================ EDIT MODAL ============================ -->
+  <div id="modalEdit" class="js-modal fixed inset-0 z-50 hidden items-end justify-center bg-stone-900/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-6">
+    <div class="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white shadow-xl sm:rounded-2xl">
+      <div class="flex items-center justify-between border-b border-stone-100 px-5 py-4 sm:px-6">
+        <h3 class="font-serif text-xl text-stone-900">Редактировать</h3>
+        <button type="button" data-close class="icon-btn" aria-label="Закрыть">✕</button>
+      </div>
+      <form id="editForm" class="space-y-4 p-5 sm:p-6">
+        <input id="editId" type="hidden">
+        <div>
+          <label for="editItem" class="label">Название *</label>
+          <input id="editItem" class="input" required>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editCategory" class="label">Категория</label>
+            <select id="editCategory" class="input">
+              <option value="Кольцо">Кольцо</option>
+              <option value="Серьги">Серьги</option>
+              <option value="Подвеска">Подвеска</option>
+              <option value="Браслет">Браслет</option>
+              <option value="Другое">Другое</option>
+            </select>
+          </div>
+          <div>
+            <label for="editPrice" class="label">Цена, ₽</label>
+            <input id="editPrice" type="number" min="0" step="0.01" class="input">
+          </div>
+        </div>
+        <div>
+          <label for="editStatus" class="label">Статус</label>
+          <select id="editStatus" class="input">
+            <option value="In Stock">В наличии</option>
+            <option value="Sold">Продано</option>
+          </select>
+        </div>
+        <div id="editSaleFields" class="hidden space-y-4 rounded-xl bg-stone-50 p-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="editSaleDate" class="label">Дата продажи</label>
+              <input id="editSaleDate" type="date" class="input">
+            </div>
+            <div>
+              <label for="editSalePrice" class="label">Цена продажи, ₽</label>
+              <input id="editSalePrice" type="number" min="0" step="0.01" class="input">
+            </div>
+          </div>
+          <div>
+            <label for="editBuyer" class="label">Покупатель</label>
+            <input id="editBuyer" class="input" placeholder="Имя или контакт">
+          </div>
+        </div>
+        <div>
+          <label for="editNotes" class="label">Заметки</label>
+          <textarea id="editNotes" rows="2" class="input resize-none"></textarea>
+        </div>
+        <p id="editError" class="form-error hidden"></p>
+        <div class="flex gap-2 pt-1">
+          <button type="button" data-close class="btn-ghost flex-1">Отмена</button>
+          <button type="submit" class="btn-primary flex-1">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Loader -->
+  <div id="loader" class="fixed inset-0 z-[65] hidden items-center justify-center bg-white/50 backdrop-blur-[1px]">
+    <div class="flex flex-col items-center gap-3 rounded-2xl bg-white px-7 py-5 shadow-lg">
+      <span class="h-6 w-6 animate-spin rounded-full border-2 border-stone-200 border-t-gold"></span>
+      <span class="text-xs text-stone-500">Загрузка…</span>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed bottom-6 left-1/2 z-[80] -translate-x-1/2 translate-y-2 rounded-full bg-stone-900 px-4 py-2 text-sm text-white opacity-0 shadow-lg transition-all duration-300"></div>
+
+  <script>
+    /* ============================================================
+       CONFIG
+       ============================================================ */
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzFnNUA8zITOqor5csYmdbOo2VMwcDH2yZ99N_g6esIJdWMmSWmxJTWemhBGMupxq60/exec';
+    const PASSWORD_KEY = 'wely_jewelry_password';
+
+    const CATEGORIES = ['Кольцо', 'Серьги', 'Подвеска', 'Браслет', 'Другое'];
+    const CATEGORY_COLORS = {
+      'Кольцо': '#b08d57',
+      'Серьги': '#8c9a8e',
+      'Подвеска': '#b98a7a',
+      'Браслет': '#8d94a8',
+      'Другое': '#a8a29e'
+    };
+
+    const ICON_EDIT = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+    const ICON_TRASH = '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg>';
+
+    /* ============================================================
+       STATE
+       ============================================================ */
+    let password = localStorage.getItem(PASSWORD_KEY) || '';
+    let items = [];
+    let activeTab = 'all';
+    let searchQuery = '';
+    let categoryFilter = '';
+    let dateFrom = '';
+    let dateTo = '';
+    let chart = null;
+    let toastTimer = null;
+    let searchTimer = null;
+
+    /* ============================================================
+       DOM
+       ============================================================ */
+    const $ = (id) => document.getElementById(id);
+
+    const els = {
+      loginScreen: $('loginScreen'),
+      loginForm: $('loginForm'),
+      loginBtn: $('loginBtn'),
+      loginError: $('loginError'),
+      passwordInput: $('passwordInput'),
+
+      app: $('app'),
+      refreshBtn: $('refreshBtn'),
+      logoutBtn: $('logoutBtn'),
+
+      stats: $('stats'),
+      tabs: $('tabs'),
+      searchInput: $('searchInput'),
+      categoryFilter: $('categoryFilter'),
+      dateFilters: $('dateFilters'),
+      dateFrom: $('dateFrom'),
+      dateTo: $('dateTo'),
+
+      chartSection: $('chartSection'),
+      salesChart: $('salesChart'),
+      chartEmpty: $('chartEmpty'),
+
+      listTitle: $('listTitle'),
+      listCount: $('listCount'),
+      itemsGrid: $('itemsGrid'),
+      emptyState: $('emptyState'),
+      emptyTitle: $('emptyTitle'),
+      emptyText: $('emptyText'),
+      emptyAddBtn: $('emptyAddBtn'),
+      addBtn: $('addBtn'),
+
+      modalAdd: $('modalAdd'),
+      modalSell: $('modalSell'),
+      modalEdit: $('modalEdit'),
+
+      addForm: $('addForm'),
+      addItem: $('addItem'),
+      addCategory: $('addCategory'),
+      addPrice: $('addPrice'),
+      addNotes: $('addNotes'),
+      addError: $('addError'),
+
+      sellForm: $('sellForm'),
+      sellId: $('sellId'),
+      sellItemName: $('sellItemName'),
+      sellDate: $('sellDate'),
+      sellPrice: $('sellPrice'),
+      sellBuyer: $('sellBuyer'),
+      sellError: $('sellError'),
+
+      editForm: $('editForm'),
+      editId: $('editId'),
+      editItem: $('editItem'),
+      editCategory: $('editCategory'),
+      editPrice: $('editPrice'),
+      editStatus: $('editStatus'),
+      editSaleFields: $('editSaleFields'),
+      editSaleDate: $('editSaleDate'),
+      editSalePrice: $('editSalePrice'),
+      editBuyer: $('editBuyer'),
+      editNotes: $('editNotes'),
+      editError: $('editError'),
+
+      loader: $('loader'),
+      toast: $('toast')
+    };
+
+    /* ============================================================
+       FORMATTERS
+       ============================================================ */
+    const moneyFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+    const compactFormat = new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFractionDigits: 1 });
+
+    function esc(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function numberOrNull(value) {
+      if (value === null || value === undefined || value === '') return null;
+      const num = Number(value);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    function money(value) {
+      const num = numberOrNull(value);
+      if (num === null) return '—';
+      return moneyFormat.format(num) + ' ₽';
+    }
+
+    function compactMoney(value) {
+      return compactFormat.format(Number(value) || 0) + ' ₽';
+    }
+
+    function pad2(value) {
+      return String(value).padStart(2, '0');
+    }
+
+    function toISODate(date) {
+      return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+    }
+
+    function todayISO() {
+      return toISODate(new Date());
+    }
+
+    function formatDateRu(iso) {
+      if (!iso) return '';
+      const parts = String(iso).split('-').map(Number);
+      if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return String(iso);
+      const date = new Date(parts[0], parts[1] - 1, parts[2]);
+      return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function shortDate(iso) {
+      const parts = String(iso).split('-');
+      return parts.length === 3 ? parts[2] + '.' + parts[1] : String(iso);
+    }
+
+    function parseNumber(value) {
+      const num = Number(value);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    /* ============================================================
+       API
+       ============================================================ */
+    const api = {
+      async get(pw) {
+        const separator = API_URL.includes('?') ? '&' : '?';
+        const url = API_URL + separator + 'password=' + encodeURIComponent(pw);
+        const response = await fetch(url, { method: 'GET', redirect: 'follow' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      },
+
+      async post(payload) {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(Object.assign({ password: password }, payload))
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      }
+    };
+
+    function isUnauthorized(data) {
+      return data && data.error === 'Unauthorized';
+    }
+
+    async function fetchItems() {
+      const data = await api.get(password);
+      if (isUnauthorized(data)) {
+        handleUnauthorized();
+        throw new Error('Unauthorized');
+      }
+      if (!Array.isArray(data)) {
+        throw new Error(data && data.error ? data.error : 'Некорректный ответ API');
+      }
+      items = data;
+      render();
+    }
+
+    /* ============================================================
+       AUTH UI
+       ============================================================ */
+    function showLogin(message) {
+      els.app.classList.add('hidden');
+      els.loginScreen.classList.remove('hidden');
+      document.body.classList.remove('overflow-hidden');
+      els.passwordInput.value = '';
+
+      if (message) {
+        els.loginError.textContent = message;
+        els.loginError.classList.remove('hidden');
+      } else {
+        els.loginError.classList.add('hidden');
+      }
+
+      setTimeout(() => els.passwordInput.focus(), 80);
+    }
+
+    function showApp() {
+      els.loginScreen.classList.add('hidden');
+      els.app.classList.remove('hidden');
+      els.app.classList.add('flex');
+    }
+
+    function handleUnauthorized() {
+      password = '';
+      localStorage.removeItem(PASSWORD_KEY);
+      items = [];
+      if (chart) { chart.destroy(); chart = null; }
+      closeAllModals();
+      showLogin('Сессия истекла — войдите снова.');
+    }
+
+    function setButtonLoading(button, loading) {
+      if (loading) {
+        button.dataset.label = button.innerHTML;
+        button.disabled = true;
+        button.innerHTML = '<span class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>';
+      } else {
+        if (button.dataset.label) button.innerHTML = button.dataset.label;
+        button.disabled = false;
+      }
+    }
+
+    /* ============================================================
+       LOADER / TOAST
+       ============================================================ */
+    function setLoading(on) {
+      els.loader.classList.toggle('hidden', !on);
+      els.loader.classList.toggle('flex', !!on);
+    }
+
+    function showToast(message, type) {
+      const errorStyle = type === 'error';
+      els.toast.className = 'fixed bottom-6 left-1/2 z-[80] -translate-x-1/2 rounded-full px-4 py-2 text-sm shadow-lg transition-all duration-300 ' +
+        (errorStyle ? 'bg-red-600 text-white' : 'bg-stone-900 text-white');
+      els.toast.textContent = message;
+      els.toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+      }, 3200);
+    }
+
+    function showFormError(element, message) {
+      if (!element) {
+        showToast(message, 'error');
+        return;
+      }
+      element.textContent = message;
+      element.classList.remove('hidden');
+    }
+
+    async function runMutation(request, successMessage, errorElement) {
+      setLoading(true);
+      if (errorElement) errorElement.classList.add('hidden');
+
+      try {
+        const data = await request();
+        if (isUnauthorized(data)) {
+          handleUnauthorized();
+          return false;
+        }
+        if (data && data.error) throw new Error(data.error);
+
+        await fetchItems();
+        showToast(successMessage);
+        return true;
+      } catch (err) {
+        if (err && err.message === 'Unauthorized') return false;
+        showFormError(errorElement, err && err.message ? err.message : 'Не удалось выполнить действие');
+        return false;
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    /* ============================================================
+       STARTUP
+       ============================================================ */
+    async function start() {
+      if (!password) {
+        showLogin();
+        return;
+      }
+
+      showApp();
+      setLoading(true);
+      try {
+        await fetchItems();
+      } catch (err) {
+        if (err.message !== 'Unauthorized') {
+          showToast('Не удалось загрузить данные: ' + err.message, 'error');
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    /* ============================================================
+       FILTERING
+       ============================================================ */
+    function getVisibleItems() {
+      const query = searchQuery.trim().toLowerCase();
+
+      return items
+        .filter((item) => {
+          if (activeTab === 'stock' && item.Status !== 'In Stock') return false;
+          if (activeTab === 'sold' && item.Status !== 'Sold') return false;
+
+          if (query) {
+            const haystack = ((item.Item || '') + ' ' + (item.Buyer || '')).toLowerCase();
+            if (!haystack.includes(query)) return false;
+          }
+
+          if (categoryFilter && item.Category !== categoryFilter) return false;
+
+          if (activeTab === 'sold') {
+            if (dateFrom && (!item.SaleDate || item.SaleDate < dateFrom)) return false;
+            if (dateTo && (!item.SaleDate || item.SaleDate > dateTo)) return false;
+          }
+
+          return true;
+        })
+        .sort((a, b) => {
+          if (activeTab === 'sold') {
+            const dateA = a.SaleDate || '';
+            const dateB = b.SaleDate || '';
+            if (dateA !== dateB) return dateB.localeCompare(dateA);
+          }
+          return (Number(b.ID) || 0) - (Number(a.ID) || 0);
+        });
+    }
+
+    /* ============================================================
+       RENDER
+       ============================================================ */
+    function render() {
+      els.dateFilters.classList.toggle('hidden', activeTab !== 'sold');
+      renderTabs();
+      renderStats();
+      renderList();
+      renderChart();
+    }
+
+    function renderTabs() {
+      const counts = { all: items.length, stock: 0, sold: 0 };
+      items.forEach((item) => {
+        if (item.Status === 'Sold') counts.sold += 1;
+        else counts.stock += 1;
+      });
+
+      els.tabs.querySelectorAll('[data-tab]').forEach((button) => {
+        button.classList.toggle('tab-active', button.dataset.tab === activeTab);
+        const counter = button.querySelector('.js-count');
+        if (counter) counter.textContent = counts[button.dataset.tab] || 0;
+      });
+    }
+
+    function statCard(label, value, sub, extraClass) {
+      return '<div class="rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 ' + (extraClass || '') + '">' +
+        '<p class="text-[10px] font-medium uppercase tracking-[0.16em] text-stone-400 sm:text-[11px]">' + esc(label) + '</p>' +
+        '<p class="mt-1.5 font-serif text-[26px] leading-tight text-stone-900 sm:text-4xl">' + value + '</p>' +
+        (sub ? '<p class="mt-1 text-[11px] text-stone-400 sm:text-xs">' + esc(sub) + '</p>' : '') +
+        '</div>';
+    }
+
+    function renderStats() {
+      if (activeTab === 'sold') {
+        els.stats.className = 'grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3';
+
+        const sold = getVisibleItems();
+        const revenue = sold.reduce((sum, item) => sum + (numberOrNull(item.SalePrice) || 0), 0);
+        const average = sold.length ? revenue / sold.length : null;
+
+        els.stats.innerHTML =
+          statCard('Продано', sold.length + ' шт.', 'по выбранным фильтрам') +
+          statCard('Выручка', money(revenue), 'сумма фактических продаж') +
+          statCard('Средний чек', sold.length ? money(average) : '—', 'на одно изделие', 'col-span-2 lg:col-span-1');
+      } else {
+        els.stats.className = 'grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-2';
+
+        const stock = items.filter((item) => item.Status !== 'Sold');
+        const stockValue = stock.reduce((sum, item) => sum + (numberOrNull(item.ListPrice) || 0), 0);
+
+        els.stats.innerHTML =
+          statCard('В наличии', stock.length + ' шт.', 'изделий на складе') +
+          statCard('Стоимость остатков', money(stockValue), 'по витринным ценам');
+      }
+    }
+
+    function itemCard(item) {
+      const isSold = item.Status === 'Sold';
+      const id = esc(item.ID);
+      const category = esc(item.Category || 'Другое');
+      const dotColor = CATEGORY_COLORS[item.Category] || CATEGORY_COLORS['Другое'];
+
+      const listPrice = numberOrNull(item.ListPrice);
+      const salePrice = numberOrNull(item.SalePrice);
+      const displayPrice = isSold ? (salePrice !== null ? salePrice : listPrice) : listPrice;
+
+      let priceHtml = '<span class="text-lg font-semibold text-stone-900">' + money(displayPrice) + '</span>';
+      if (isSold && salePrice !== null && listPrice !== null && salePrice !== listPrice) {
+        priceHtml = '<span class="text-lg font-semibold text-stone-900">' + money(salePrice) + '</span>' +
+          '<span class="ml-2 text-xs text-stone-400 line-through">' + money(listPrice) + '</span>';
+      }
+
+      const statusBadge = isSold
+        ? '<span class="badge bg-stone-100 text-stone-500"><span class="h-1.5 w-1.5 rounded-full bg-stone-400"></span>Продано</span>'
+        : '<span class="badge bg-emerald-50 text-emerald-700"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>В наличии</span>';
+
+      let meta = '';
+      if (isSold) {
+        meta = '<div class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-500">' +
+          '<span>' + (item.SaleDate ? esc(formatDateRu(item.SaleDate)) : 'Дата не указана') + '</span>' +
+          (item.Buyer ? '<span class="text-stone-300">·</span><span class="truncate">' + esc(item.Buyer) + '</span>' : '') +
+          '</div>';
+      }
+
+      const notes = item.Notes
+        ? '<p class="mt-2 line-clamp-2 text-xs leading-relaxed text-stone-400">' + esc(item.Notes) + '</p>'
+        : '';
+
+      const sellButton = isSold
+        ? '<span class="text-[10px] uppercase tracking-[0.16em] text-stone-300">Продажа</span>'
+        : '<button type="button" data-action="sell" data-id="' + id + '" class="btn-primary btn-sm">Продать</button>';
+
+      return '<article class="flex flex-col rounded-2xl border border-stone-200 bg-white p-4 transition hover:border-stone-300 hover:shadow-[0_8px_24px_-16px_rgba(28,25,23,0.35)]">' +
+        '<div class="flex items-start justify-between gap-2">' +
+          '<span class="inline-flex items-center gap-1.5 rounded-full bg-stone-50 px-2.5 py-1 text-[10px] font-medium text-stone-600 ring-1 ring-stone-100">' +
+            '<span class="h-1.5 w-1.5 rounded-full" style="background:' + dotColor + '"></span>' + category +
+          '</span>' +
+          statusBadge +
+        '</div>' +
+        '<h3 class="mt-3 text-[15px] font-medium leading-snug text-stone-900">' + esc(item.Item) + '</h3>' +
+        '<p class="mt-1">' + priceHtml + '</p>' +
+        meta +
+        notes +
+        '<div class="mt-3 flex items-center justify-between gap-2 border-t border-stone-100 pt-3">' +
+          sellButton +
+          '<div class="flex items-center gap-0.5">' +
+            '<button type="button" data-action="edit" data-id="' + id + '" class="icon-btn" title="Редактировать" aria-label="Редактировать">' + ICON_EDIT + '</button>' +
+            '<button type="button" data-action="delete" data-id="' + id + '" class="icon-btn hover:!bg-red-50 hover:!text-red-600" title="Удалить" aria-label="Удалить">' + ICON_TRASH + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }
+
+    function renderList() {
+      const list = getVisibleItems();
+      const titles = { all: 'Все изделия', stock: 'В наличии', sold: 'Продажи' };
+
+      els.listTitle.textContent = titles[activeTab] || 'Изделия';
+      els.listCount.textContent = list.length ? list.length + ' шт.' : '';
+
+      if (!list.length) {
+        const hasFilters = Boolean(searchQuery.trim() || categoryFilter || (activeTab === 'sold' && (dateFrom || dateTo)));
+
+        els.itemsGrid.innerHTML = '';
+        els.itemsGrid.classList.add('hidden');
+        els.emptyState.classList.remove('hidden');
+        els.emptyAddBtn.classList.toggle('hidden', hasFilters);
+
+        if (hasFilters) {
+          els.emptyTitle.textContent = 'Ничего не найдено';
+          els.emptyText.textContent = 'Попробуйте изменить фильтры или поисковый запрос.';
+        } else if (activeTab === 'sold') {
+          els.emptyTitle.textContent = 'Пока нет продаж';
+          els.emptyText.textContent = 'Оформите продажу из вкладки «В наличии», и она появится здесь.';
+        } else if (activeTab === 'stock') {
+          els.emptyTitle.textContent = 'Нет изделий в наличии';
+          els.emptyText.textContent = 'Добавьте новое изделие, чтобы продолжить учёт.';
+        } else {
+          els.emptyTitle.textContent = 'Коллекция пока пуста';
+          els.emptyText.textContent = 'Добавьте первое изделие, чтобы начать вести учёт.';
+        }
+        return;
+      }
+
+      els.itemsGrid.classList.remove('hidden');
+      els.emptyState.classList.add('hidden');
+      els.itemsGrid.innerHTML = list.map(itemCard).join('');
+    }
+
+    function renderChart() {
+      if (activeTab !== 'sold') {
+        els.chartSection.classList.add('hidden');
+        if (chart) { chart.destroy(); chart = null; }
+        return;
+      }
+
+      els.chartSection.classList.remove('hidden');
+
+      const grouped = {};
+      getVisibleItems().forEach((item) => {
+        if (!item.SaleDate) return;
+        if (!grouped[item.SaleDate]) grouped[item.SaleDate] = { revenue: 0, count: 0 };
+        grouped[item.SaleDate].revenue += numberOrNull(item.SalePrice) || 0;
+        grouped[item.SaleDate].count += 1;
+      });
+
+      const dates = Object.keys(grouped).sort();
+
+      if (chart) { chart.destroy(); chart = null; }
+
+      if (!dates.length) {
+        els.salesChart.classList.add('hidden');
+        els.chartEmpty.classList.remove('hidden');
+        els.chartEmpty.classList.add('flex');
+        return;
+      }
+
+      els.salesChart.classList.remove('hidden');
+      els.chartEmpty.classList.add('hidden');
+      els.chartEmpty.classList.remove('flex');
+
+      const labels = dates.map(shortDate);
+      const revenue = dates.map((date) => Math.round(grouped[date].revenue * 100) / 100);
+      const counts = dates.map((date) => grouped[date].count);
+
+      Chart.defaults.font.family = "'Inter', ui-sans-serif, system-ui, sans-serif";
+      Chart.defaults.font.size = 11;
+      Chart.defaults.color = '#78716c';
+
+      chart = new Chart(els.salesChart.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Выручка, ₽',
+              data: revenue,
+              yAxisID: 'y',
+              backgroundColor: 'rgba(168, 132, 92, 0.8)',
+              hoverBackgroundColor: '#8a6b45',
+              borderRadius: 6,
+              borderSkipped: false,
+              maxBarThickness: 42,
+              order: 2
+            },
+            {
+              type: 'line',
+              label: 'Продано, шт.',
+              data: counts,
+              yAxisID: 'y1',
+              borderColor: '#292524',
+              backgroundColor: '#292524',
+              pointBackgroundColor: '#f7f4ef',
+              pointBorderColor: '#292524',
+              pointBorderWidth: 2,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              borderWidth: 2,
+              tension: 0.35,
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'end',
+              labels: { usePointStyle: true, boxWidth: 7, boxHeight: 7, padding: 16, font: { size: 11 } }
+            },
+            tooltip: {
+              backgroundColor: '#1c1917',
+              padding: 10,
+              cornerRadius: 8,
+              titleFont: { size: 11, weight: 'normal' },
+              bodyFont: { size: 12 },
+              callbacks: {
+                title: (context) => formatDateRu(dates[context[0].dataIndex]),
+                label: (context) => {
+                  if (context.datasetIndex === 0) return ' Выручка: ' + money(context.parsed.y);
+                  return ' Продано: ' + context.parsed.y + ' шт.';
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { display: false },
+              ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12, font: { size: 10 }, color: '#a8a29e' }
+            },
+            y: {
+              beginAtZero: true,
+              position: 'left',
+              grid: { color: 'rgba(231, 229, 228, 0.9)' },
+              border: { display: false },
+              ticks: {
+                font: { size: 10 },
+                color: '#a8a29e',
+                callback: (value) => compactMoney(value)
+              }
+            },
+            y1: {
+              beginAtZero: true,
+              position: 'right',
+              grid: { display: false },
+              border: { display: false },
+              ticks: {
+                stepSize: 1,
+                precision: 0,
+                font: { size: 10 },
+                color: '#a8a29e'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    /* ============================================================
+       MODALS
+       ============================================================ */
+    function openModal(modal) {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.classList.add('overflow-hidden');
+      const focusable = modal.querySelector('input:not([type="hidden"]), select, textarea, button');
+      if (focusable) setTimeout(() => focusable.focus(), 60);
+    }
+
+    function closeModal(modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (!document.querySelector('.js-modal:not(.hidden)')) {
+        document.body.classList.remove('overflow-hidden');
+      }
+    }
+
+    function closeAllModals() {
+      document.querySelectorAll('.js-modal').forEach((modal) => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function openAddModal() {
+      els.addForm.reset();
+      els.addCategory.value = 'Кольцо';
+      els.addError.classList.add('hidden');
+      openModal(els.modalAdd);
+    }
+
+    function openSellModal(item) {
+      els.sellId.value = item.ID;
+      els.sellItemName.textContent = item.Item || 'Изделие';
+      els.sellDate.value = todayISO();
+      els.sellPrice.value = numberOrNull(item.ListPrice) !== null ? item.ListPrice : '';
+      els.sellBuyer.value = '';
+      els.sellError.classList.add('hidden');
+      openModal(els.modalSell);
+    }
+
+    function toggleEditSaleFields() {
+      const isSold = els.editStatus.value === 'Sold';
+      els.editSaleFields.classList.toggle('hidden', !isSold);
+      els.editSaleDate.required = isSold;
+      els.editSalePrice.required = isSold;
+    }
+
+    function openEditModal(item) {
+      els.editId.value = item.ID;
+      els.editItem.value = item.Item || '';
+      els.editCategory.value = CATEGORIES.includes(item.Category) ? item.Category : 'Другое';
+      els.editPrice.value = numberOrNull(item.ListPrice) !== null ? item.ListPrice : '';
+      els.editStatus.value = item.Status === 'Sold' ? 'Sold' : 'In Stock';
+      els.editSaleDate.value = item.SaleDate || '';
+      els.editSalePrice.value = numberOrNull(item.SalePrice) !== null ? item.SalePrice : '';
+      els.editBuyer.value = item.Buyer || '';
+      els.editNotes.value = item.Notes || '';
+      els.editError.classList.add('hidden');
+
+      toggleEditSaleFields();
+      openModal(els.modalEdit);
+    }
+
+    function findItemById(id) {
+      return items.find((item) => String(item.ID) === String(id));
+    }
+
+    /* ============================================================
+       ACTIONS
+       ============================================================ */
+    async function deleteItem(item) {
+      const confirmed = window.confirm('Удалить «' + (item.Item || 'изделие') + '»?\nЭто действие нельзя отменить.');
+      if (!confirmed) return;
+
+      await runMutation(
+        () => api.post({ action: 'delete', id: item.ID }),
+        'Изделие удалено',
+        null
+      );
+    }
+
+    /* ============================================================
+       FORMS
+       ============================================================ */
+    els.addForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const name = els.addItem.value.trim();
+      if (!name) {
+        showFormError(els.addError, 'Укажите название изделия');
+        return;
+      }
+
+      els.addError.classList.add('hidden');
+
+      const success = await runMutation(
+        () => api.post({
+          action: 'add',
+          item: name,
+          category: els.addCategory.value,
+          listPrice: parseNumber(els.addPrice.value),
+          notes: els.addNotes.value.trim()
+        }),
+        'Изделие добавлено',
+        els.addError
+      );
+
+      if (success) {
+        els.addForm.reset();
+        closeModal(els.modalAdd);
+      }
+    });
+
+    els.sellForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      if (!els.sellDate.value) {
+        showFormError(els.sellError, 'Укажите дату продажи');
+        return;
+      }
+
+      els.sellError.classList.add('hidden');
+
+      const success = await runMutation(
+        () => api.post({
+          action: 'sell',
+          id: els.sellId.value,
+          saleDate: els.sellDate.value,
+          salePrice: els.sellPrice.value === '' ? null : parseNumber(els.sellPrice.value),
+          buyer: els.sellBuyer.value.trim()
+        }),
+        'Продажа оформлена',
+        els.sellError
+      );
+
+      if (success) closeModal(els.modalSell);
+    });
+
+    els.editStatus.addEventListener('change', () => {
+      if (els.editStatus.value === 'Sold') {
+        if (!els.editSaleDate.value) els.editSaleDate.value = todayISO();
+        if (els.editSalePrice.value === '') els.editSalePrice.value = els.editPrice.value;
+      }
+      toggleEditSaleFields();
+    });
+
+    els.editForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const name = els.editItem.value.trim();
+      if (!name) {
+        showFormError(els.editError, 'Укажите название изделия');
+        return;
+      }
+
+      if (els.editStatus.value === 'Sold' && !els.editSaleDate.value) {
+        showFormError(els.editError, 'Укажите дату продажи');
+        return;
+      }
+
+      els.editError.classList.add('hidden');
+
+      const isSold = els.editStatus.value === 'Sold';
+
+      const success = await runMutation(
+        () => api.post({
+          action: 'update',
+          id: els.editId.value,
+          item: name,
+          category: els.editCategory.value,
+          listPrice: parseNumber(els.editPrice.value),
+          status: els.editStatus.value,
+          saleDate: isSold ? els.editSaleDate.value : '',
+          salePrice: isSold
+            ? (els.editSalePrice.value === '' ? null : parseNumber(els.editSalePrice.value))
+            : '',
+          buyer: isSold ? els.editBuyer.value.trim() : '',
+          notes: els.editNotes.value.trim()
+        }),
+        'Изменения сохранены',
+        els.editError
+      );
+
+      if (success) closeModal(els.modalEdit);
+    });
+
+    /* ============================================================
+       EVENTS
+       ============================================================ */
+    els.tabs.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-tab]');
+      if (!button) return;
+      activeTab = button.dataset.tab;
+      render();
+    });
+
+    els.searchInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        searchQuery = els.searchInput.value;
+        render();
+      }, 120);
+    });
+
+    els.categoryFilter.addEventListener('change', () => {
+      categoryFilter = els.categoryFilter.value;
+      render();
+    });
+
+    els.dateFrom.addEventListener('change', () => {
+      dateFrom = els.dateFrom.value;
+      render();
+    });
+
+    els.dateTo.addEventListener('change', () => {
+      dateTo = els.dateTo.value;
+      render();
+    });
+
+    document.querySelectorAll('[data-range]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const range = button.dataset.range;
+
+        if (range === 'all') {
+          dateFrom = '';
+          dateTo = '';
+        } else {
+          const now = new Date();
+          let year = now.getFullYear();
+          let month = now.getMonth();
+
+          if (range === 'last') {
+            month -= 1;
+            if (month < 0) { month = 11; year -= 1; }
+          }
+
+          dateFrom = toISODate(new Date(year, month, 1));
+          dateTo = toISODate(new Date(year, month + 1, 0));
+        }
+
+        els.dateFrom.value = dateFrom;
+        els.dateTo.value = dateTo;
+        render();
+      });
+    });
+
+    els.itemsGrid.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+
+      const item = findItemById(button.dataset.id);
+      if (!item) return;
+
+      if (button.dataset.action === 'sell') openSellModal(item);
+      else if (button.dataset.action === 'edit') openEditModal(item);
+      else if (button.dataset.action === 'delete') deleteItem(item);
+    });
+
+    els.addBtn.addEventListener('click', openAddModal);
+    els.emptyAddBtn.addEventListener('click', openAddModal);
+
+    els.refreshBtn.addEventListener('click', async () => {
+      setLoading(true);
+      try {
+        await fetchItems();
+        showToast('Данные обновлены');
+      } catch (err) {
+        if (err.message !== 'Unauthorized') {
+          showToast('Не удалось обновить: ' + err.message, 'error');
+        }
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    els.logoutBtn.addEventListener('click', () => {
+      if (!window.confirm('Выйти из аккаунта?')) return;
+      password = '';
+      localStorage.removeItem(PASSWORD_KEY);
+      items = [];
+      if (chart) { chart.destroy(); chart = null; }
+      closeAllModals();
+      showLogin();
+    });
+
+    document.querySelectorAll('.js-modal').forEach((modal) => {
+      modal.addEventListener('click', (event) => {
+        if (event.target === modal) closeModal(modal);
+      });
+
+      modal.querySelectorAll('[data-close]').forEach((button) => {
+        button.addEventListener('click', () => closeModal(modal));
+      });
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeAllModals();
+    });
+
+    /* ============================================================
+       LOGIN
+       ============================================================ */
+    els.loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const candidate = els.passwordInput.value.trim();
+      if (!candidate) return;
+
+      els.loginError.classList.add('hidden');
+      setButtonLoading(els.loginBtn, true);
+
+      try {
+        const data = await api.get(candidate);
+
+        if (Array.isArray(data)) {
+          password = candidate;
+          localStorage.setItem(PASSWORD_KEY, candidate);
+          items = data;
+
+          els.passwordInput.value = '';
+          showApp();
+          render();
+        } else if (isUnauthorized(data)) {
+          showLogin('Неверный пароль. Попробуйте ещё раз.');
+          els.passwordInput.value = candidate;
+          els.passwordInput.focus();
+          els.passwordInput.select();
+        } else {
+          showLogin(data && data.error ? data.error : 'Не удалось проверить пароль.');
+        }
+      } catch (err) {
+        showLogin('Не удалось подключиться к API. Проверьте соединение.');
+      } finally {
+        setButtonLoading(els.loginBtn, false);
+      }
+    });
+
+    /* ============================================================
+       BOOT
+       ============================================================ */
+    start();
+  </script>
+</body>
+</html>
