@@ -629,24 +629,35 @@
     /* ============================================================
        API
        ============================================================ */
+    async function fetchWithTimeout(url, options, ms) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ms || 25000);
+      try {
+        const response = await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      } catch (err) {
+        if (err && err.name === 'AbortError') throw new Error('Сервер долго не отвечает. Попробуйте ещё раз.');
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     const api = {
       async get(pw) {
         const separator = API_URL.includes('?') ? '&' : '?';
         const url = API_URL + separator + 'password=' + encodeURIComponent(pw);
-        const response = await fetch(url, { method: 'GET', redirect: 'follow' });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        return response.json();
+        return fetchWithTimeout(url, { method: 'GET', redirect: 'follow' }, 25000);
       },
 
       async post(payload) {
-        const response = await fetch(API_URL, {
+        return fetchWithTimeout(API_URL, {
           method: 'POST',
           redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(Object.assign({ password: password }, payload))
-        });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        return response.json();
+        }, 30000);
       }
     };
 
