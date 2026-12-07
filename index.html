@@ -7,6 +7,16 @@
   <meta name="theme-color" content="#f7f4ef">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><text y='19' font-size='20'>💎</text></svg>">
 
+  <script>
+    /* iOS Safari ignores user-scalable=no, so pinch-zoom is blocked here. */
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach((name) => {
+      document.addEventListener(name, (event) => event.preventDefault(), { passive: false });
+    });
+    document.addEventListener('touchmove', (event) => {
+      if (event.touches.length > 1) event.preventDefault();
+    }, { passive: false });
+  </script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
