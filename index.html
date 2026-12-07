@@ -313,7 +313,8 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="addCategory" class="label">Категория</label>
-            <select id="addCategory" class="input">
+            <select id="addCategory" class="input" aria-required="true">
+              <option value="" selected>Выберите категорию</option>
               <option value="Кольцо">Кольцо</option>
               <option value="Серьги">Серьги</option>
               <option value="Подвеска">Подвеска</option>
@@ -1189,7 +1190,7 @@
 
     function openAddModal() {
       els.addForm.reset();
-      els.addCategory.value = 'Кольцо';
+      els.addCategory.value = '';
       els.addError.classList.add('hidden');
       openModal(els.modalAdd);
     }
@@ -1261,13 +1262,20 @@
         return;
       }
 
+      const category = els.addCategory.value;
+      if (!category) {
+        showFormError(els.addError, 'Выберите категорию');
+        els.addCategory.focus();
+        return;
+      }
+
       els.addError.classList.add('hidden');
 
       const success = await runMutation(
         () => api.post({
           action: 'add',
           item: name,
-          category: els.addCategory.value,
+          category: category,
           listPrice: parseNumber(els.addPrice.value),
           notes: els.addNotes.value.trim()
         }),
