@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Wely Jewelry — учёт украшений</title>
   <meta name="theme-color" content="#f7f4ef">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><text y='19' font-size='20'>💎</text></svg>">
@@ -24,9 +24,14 @@
 
   <style>
     :root { --gold: #a8845c; }
-    html { -webkit-text-size-adjust: 100%; }
-    body { background: #f7f4ef; }
+    html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+    body { background: #f7f4ef; overflow-x: hidden; }
     * { -webkit-tap-highlight-color: transparent; }
+
+    /* iOS Safari zooms the page when a focused field is smaller than 16px. */
+    @media (max-width: 640px) {
+      .input, select.input, textarea.input { font-size: 16px; }
+    }
 
     .label {
       display: block; margin-bottom: 6px;
