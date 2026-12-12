@@ -43,6 +43,10 @@
       .input, select.input, textarea.input { font-size: 16px; }
     }
 
+    /* Long unbroken words must never widen the page on a phone. */
+    #itemsGrid > * { min-width: 0; }
+    .item-text { overflow-wrap: anywhere; }
+
     .label {
       display: block; margin-bottom: 6px;
       font-size: 11px; font-weight: 500; letter-spacing: .12em;
@@ -298,7 +302,7 @@
           </button>
         </div>
 
-        <div id="itemsGrid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        <div id="itemsGrid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
 
         <div id="emptyState" class="hidden rounded-2xl border border-dashed border-stone-300 bg-white/50 px-6 py-14 text-center">
           <p id="emptyTitle" class="text-xl text-stone-700">Коллекция пока пуста</p>
@@ -973,12 +977,12 @@
       if (isSold) {
         meta = '<div class="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-500">' +
           '<span>' + (item.SaleDate ? esc(formatDateRu(item.SaleDate)) : 'Дата не указана') + '</span>' +
-          (item.Buyer ? '<span class="text-stone-300">·</span><span class="truncate">' + esc(item.Buyer) + '</span>' : '') +
+          (item.Buyer ? '<span class="text-stone-300">·</span><span class="min-w-0 truncate">' + esc(item.Buyer) + '</span>' : '') +
           '</div>';
       }
 
       const notes = item.Notes
-        ? '<p class="mt-2 line-clamp-2 text-xs leading-relaxed text-stone-400">' + esc(item.Notes) + '</p>'
+        ? '<p class="item-text mt-2 line-clamp-2 text-xs leading-relaxed text-stone-400">' + esc(item.Notes) + '</p>'
         : '';
 
       const sellButton = isSold
@@ -992,7 +996,7 @@
           '</span>' +
           statusBadge +
         '</div>' +
-        '<h3 class="mt-3 text-[15px] font-medium leading-snug text-stone-900">' + esc(item.Item) + '</h3>' +
+        '<h3 class="item-text mt-3 text-[15px] font-medium leading-snug text-stone-900">' + esc(item.Item) + '</h3>' +
         '<p class="mt-1">' + priceHtml + '</p>' +
         meta +
         notes +
