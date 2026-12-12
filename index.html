@@ -53,7 +53,7 @@
       text-transform: uppercase; color: #78716c;
     }
     .input {
-      width: 100%; border: 1px solid #e7e5e4; border-radius: 12px;
+      width: 100%; min-width: 0; border: 1px solid #e7e5e4; border-radius: 12px;
       background: #fff; padding: 10px 14px; font-size: 14px; color: #292524;
       outline: none; transition: border-color .15s, box-shadow .15s;
     }
@@ -250,12 +250,12 @@
 
             <div id="dateFilters" class="mt-3 hidden border-t border-stone-100 pt-3">
               <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-                <div class="flex items-end gap-2">
-                  <div class="flex-1 sm:flex-none">
+                <div class="grid grid-cols-2 gap-2 sm:flex sm:items-end">
+                  <div class="min-w-0 sm:flex-none">
                     <label for="dateFrom" class="label">От</label>
                     <input id="dateFrom" type="date" class="input">
                   </div>
-                  <div class="flex-1 sm:flex-none">
+                  <div class="min-w-0 sm:flex-none">
                     <label for="dateTo" class="label">До</label>
                     <input id="dateTo" type="date" class="input">
                   </div>
