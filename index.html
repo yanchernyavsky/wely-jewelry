@@ -41,6 +41,7 @@
     /* iOS Safari zooms the page when a focused field is smaller than 16px. */
     @media (max-width: 640px) {
       .input, select.input, textarea.input { font-size: 16px; }
+      .tab { padding: 8px 10px; font-size: 13px; }
     }
 
     /* Long unbroken words must never widen the page on a phone. */
@@ -221,9 +222,10 @@
       <!-- Controls -->
       <section class="mt-6 sm:mt-8">
         <div class="flex flex-col gap-4">
-          <div id="tabs" class="grid w-full grid-cols-3 gap-1 rounded-full border border-stone-200 bg-white p-1 sm:inline-flex sm:w-auto sm:self-start">
+          <div id="tabs" class="grid w-full grid-cols-2 gap-1 rounded-2xl border border-stone-200 bg-white p-1 sm:inline-flex sm:w-auto sm:rounded-full sm:self-start">
             <button type="button" data-tab="all" class="tab">Все <span class="js-count ml-1 text-[10px] opacity-60">0</span></button>
             <button type="button" data-tab="stock" class="tab">В наличии <span class="js-count ml-1 text-[10px] opacity-60">0</span></button>
+            <button type="button" data-tab="orders" class="tab">Заказы <span class="js-count ml-1 text-[10px] opacity-60">0</span></button>
             <button type="button" data-tab="sold" class="tab">Продано <span class="js-count ml-1 text-[10px] opacity-60">0</span></button>
           </div>
 
@@ -353,6 +355,13 @@
           <label for="addNotes" class="label">Заметки</label>
           <textarea id="addNotes" rows="3" class="input resize-none" placeholder="Материалы, размер, упаковка…"></textarea>
         </div>
+        <label for="addOrder" class="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+          <input id="addOrder" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#a8845c]">
+          <span class="leading-snug">
+            <span class="block text-sm text-stone-800">В заказы</span>
+            <span class="block text-xs text-stone-400">Изделие уже заказано или ждёт передачи</span>
+          </span>
+        </label>
         <p id="addError" class="form-error hidden"></p>
         <div class="flex gap-2 pt-1">
           <button type="button" data-close class="btn-ghost flex-1">Отмена</button>
@@ -434,6 +443,7 @@
           <label for="editStatus" class="label">Статус</label>
           <select id="editStatus" class="input">
             <option value="In Stock">В наличии</option>
+            <option value="Order">Заказ</option>
             <option value="Sold">Продано</option>
           </select>
         </div>
@@ -559,6 +569,7 @@
       addCategory: $('addCategory'),
       addPrice: $('addPrice'),
       addNotes: $('addNotes'),
+      addOrder: $('addOrder'),
       addError: $('addError'),
 
       sellForm: $('sellForm'),
@@ -870,6 +881,7 @@
       return items
         .filter((item) => {
           if (activeTab === 'stock' && item.Status !== 'In Stock') return false;
+          if (activeTab === 'orders' && item.Status !== 'Order') return false;
           if (activeTab === 'sold' && item.Status !== 'Sold') return false;
 
           if (query) {
@@ -908,9 +920,10 @@
     }
 
     function renderTabs() {
-      const counts = { all: items.length, stock: 0, sold: 0 };
+      const counts = { all: items.length, stock: 0, orders: 0, sold: 0 };
       items.forEach((item) => {
         if (item.Status === 'Sold') counts.sold += 1;
+        else if (item.Status === 'Order') counts.orders += 1;
         else counts.stock += 1;
       });
 
@@ -941,10 +954,19 @@
           statCard('Продано', sold.length + ' шт.', 'по выбранным фильтрам') +
           statCard('Выручка', moneyHtml(revenue), 'сумма фактических продаж') +
           statCard('Средний чек', sold.length ? moneyHtml(average) : '—', 'на одно изделие', 'col-span-2 lg:col-span-1');
+      } else if (activeTab === 'orders') {
+        els.stats.className = 'grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-2';
+
+        const orders = items.filter((item) => item.Status === 'Order');
+        const ordersValue = orders.reduce((sum, item) => sum + (numberOrNull(item.ListPrice) || 0), 0);
+
+        els.stats.innerHTML =
+          statCard('В заказах', orders.length + ' шт.', 'отмечено «В заказы»') +
+          statCard('Сумма заказов', moneyHtml(ordersValue), 'по витринным ценам');
       } else {
         els.stats.className = 'grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-2';
 
-        const stock = items.filter((item) => item.Status !== 'Sold');
+        const stock = items.filter((item) => item.Status !== 'Sold' && item.Status !== 'Order');
         const stockValue = stock.reduce((sum, item) => sum + (numberOrNull(item.ListPrice) || 0), 0);
 
         els.stats.innerHTML =
@@ -955,6 +977,7 @@
 
     function itemCard(item) {
       const isSold = item.Status === 'Sold';
+      const isOrder = item.Status === 'Order';
       const id = esc(item.ID);
       const category = esc(item.Category || 'Другое');
       const dotColor = CATEGORY_COLORS[item.Category] || CATEGORY_COLORS['Другое'];
@@ -971,7 +994,9 @@
 
       const statusBadge = isSold
         ? '<span class="badge bg-stone-100 text-stone-500"><span class="h-1.5 w-1.5 rounded-full bg-stone-400"></span>Продано</span>'
-        : '<span class="badge bg-emerald-50 text-emerald-700"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>В наличии</span>';
+        : isOrder
+          ? '<span class="badge bg-amber-50 text-amber-700"><span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>Заказ</span>'
+          : '<span class="badge bg-emerald-50 text-emerald-700"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>В наличии</span>';
 
       let meta = '';
       if (isSold) {
@@ -1012,7 +1037,7 @@
 
     function renderList() {
       const list = getVisibleItems();
-      const titles = { all: 'Все изделия', stock: 'В наличии', sold: 'Продажи' };
+      const titles = { all: 'Все изделия', stock: 'В наличии', orders: 'Заказы', sold: 'Продажи' };
 
       els.listTitle.textContent = titles[activeTab] || 'Изделия';
       els.listCount.textContent = list.length ? list.length + ' шт.' : '';
@@ -1031,6 +1056,9 @@
         } else if (activeTab === 'sold') {
           els.emptyTitle.textContent = 'Пока нет продаж';
           els.emptyText.textContent = 'Оформите продажу из вкладки «В наличии», и она появится здесь.';
+        } else if (activeTab === 'orders') {
+          els.emptyTitle.textContent = 'Заказов пока нет';
+          els.emptyText.textContent = 'Отметьте «В заказы» при добавлении изделия.';
         } else if (activeTab === 'stock') {
           els.emptyTitle.textContent = 'Нет изделий в наличии';
           els.emptyText.textContent = 'Добавьте новое изделие, чтобы продолжить учёт.';
@@ -1236,7 +1264,7 @@
       els.editItem.value = item.Item || '';
       els.editCategory.value = CATEGORIES.includes(item.Category) ? item.Category : 'Другое';
       els.editPrice.value = numberOrNull(item.ListPrice) !== null ? item.ListPrice : '';
-      els.editStatus.value = item.Status === 'Sold' ? 'Sold' : 'In Stock';
+      els.editStatus.value = item.Status === 'Sold' ? 'Sold' : item.Status === 'Order' ? 'Order' : 'In Stock';
       els.editSaleDate.value = item.SaleDate || '';
       els.editSalePrice.value = numberOrNull(item.SalePrice) !== null ? item.SalePrice : '';
       els.editBuyer.value = item.Buyer || '';
@@ -1296,7 +1324,8 @@
           item: name,
           category: category,
           listPrice: parseNumber(els.addPrice.value),
-          notes: els.addNotes.value.trim()
+          notes: els.addNotes.value.trim(),
+          status: els.addOrder.checked ? 'Order' : 'In Stock'
         }),
         'Изделие добавлено',
         els.addError
