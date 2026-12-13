@@ -1,0 +1,238 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Wely Jewelry — витрина</title>
+  <meta name="theme-color" content="#f7f4ef">
+  <meta name="description" content="Витрина украшений Wely Jewelry">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><text y='19' font-size='20'>💎</text></svg>">
+
+  <script>
+    /* iOS Safari ignores user-scalable=no, so pinch-zoom is blocked here. */
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach((name) => {
+      document.addEventListener(name, (event) => event.preventDefault(), { passive: false });
+    });
+    document.addEventListener('touchmove', (event) => {
+      if (event.touches.length > 1) event.preventDefault();
+    }, { passive: false });
+  </script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { gold: '#a8845c', cream: '#f7f4ef' },
+          fontFamily: {
+            sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root { --gold: #a8845c; }
+    html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+    body { background: #f7f4ef; overflow-x: hidden; }
+    * { -webkit-tap-highlight-color: transparent; }
+    .byn-sign { display: inline-block; width: .56em; height: .70em; vertical-align: 0; margin-left: .12em; flex: none; }
+    .tab {
+      flex: 1; white-space: nowrap; border-radius: 9999px;
+      padding: 8px 14px; font-size: 13px; font-weight: 500;
+      color: #78716c; border: none; background: transparent; cursor: pointer;
+      transition: color .15s, background .15s;
+    }
+    .tab:hover { color: #44403c; }
+    .tab-active { background: #1c1917 !important; color: #fff !important; }
+    .card { transition: transform .18s ease, box-shadow .18s ease; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba(28,25,23,.35); }
+    .photo-wrap { background: #efeae3; }
+    .skeleton { background: linear-gradient(90deg,#ece7e0 25%,#f6f2ed 37%,#ece7e0 63%); background-size: 400% 100%; animation: shimmer 1.2s infinite; }
+    @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+  </style>
+</head>
+<body class="min-h-screen font-sans text-stone-800 antialiased">
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <symbol id="byn-sign" viewBox="0 0 100 125">
+      <path fill="currentColor" fill-rule="evenodd" d="M30.2,45.9h16.4c4.8,0,8.3,1.1,10.6,3.2c2.3,2.1,3.5,5.2,3.5,9.4c0,2.1-0.3,4-0.9,5.7 c-0.6,1.7-1.6,3.1-2.8,4.3c-1.3,1.2-2.9,2.1-4.9,2.8c-2,0.7-4.4,1-7.2,1H18.6v20.8H5V28.1h44.5c4.3,0,8,0.5,11.1,1.6 c3.1,1.1,5.6,2.5,7.6,4.4c2,1.9,3.4,4,4.4,6.5c0.9,2.5,1.4,5.1,1.4,7.9c0,3.2-0.6,6.1-1.7,8.6c-1.1,2.5-2.7,4.6-4.8,6.3 c-2.1,1.7-4.6,3-7.6,3.9c-2.3,0.7-4.9,1.1-7.8,1.3c3.9,0.3,7.3,1,10.2,2.1c3.5,1.3,6.3,3.1,8.5,5.4c2.2,2.3,3.9,5,4.9,8.2 c1.1,3.2,1.6,6.6,1.6,10.4c0,4.6-0.8,8.8-2.4,12.5c-1.6,3.7-4,6.9-7.1,9.4c-3.1,2.6-6.9,4.6-11.5,5.9c-4.6,1.4-9.8,2.1-15.8,2.1 H5V97.1H40c3.3,0,6.3-0.3,9-0.8c2.7-0.6,4.9-1.5,6.8-2.7c1.9-1.2,3.3-2.8,4.3-4.8c1-2,1.5-4.4,1.5-7.4c0-3.1-0.5-5.7-1.4-7.8 c-0.9-2.1-2.3-3.8-4.1-5.1c-1.8-1.3-4.1-2.2-6.8-2.8c-2.7-0.6-5.8-0.8-9.4-0.8H30.2V45.9L30.2,45.9z M18.6,37.4v9.5H43 c2.3,0,4.4-0.1,6.2-0.4c1.9-0.3,3.4-0.7,4.7-1.4c1.3-0.7,2.3-1.6,3-2.8c0.7-1.2,1.1-2.7,1.1-4.6c0-1.9-0.3-3.4-1-4.6 c-0.7-1.2-1.7-2.2-3-2.9c-1.3-0.7-2.9-1.2-4.7-1.5c-1.8-0.3-3.9-0.4-6.1-0.4H18.6L18.6,37.4z M87.3,23.2c-5.5-7.1-14.1-11.6-23.7-11.6 c-9.7,0-18.3,4.6-23.8,11.7h-2.2c5.7-8.1,15.2-13.4,25.9-13.4c10.7,0,20.1,5.3,25.8,13.3H87.3L87.3,23.2z"/>
+    </symbol>
+  </svg>
+
+  <header class="border-b border-stone-200/80 bg-cream/90 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
+      <div>
+        <p class="text-[10px] font-medium uppercase tracking-[0.28em] text-stone-400">Handmade jewelry</p>
+        <h1 class="mt-1 text-2xl tracking-tight text-stone-900 sm:text-3xl">Wely Jewelry</h1>
+        <p class="mt-1 text-sm text-stone-500">Витрина украшений</p>
+      </div>
+      <div class="hidden sm:block text-right">
+        <p class="text-xs text-stone-400">Наличие и цены</p>
+        <p class="mt-1 text-sm text-stone-600">Обновляется автоматически</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h2 class="text-2xl text-stone-900">Украшения в наличии</h2>
+        <p id="countLabel" class="mt-1 text-sm text-stone-400">Загружаем…</p>
+      </div>
+      <div class="w-full sm:w-72">
+        <label for="categoryFilter" class="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.12em] text-stone-500">Категория</label>
+        <select id="categoryFilter" class="w-full rounded-xl border border-stone-200 bg-white px-3 py-2.5 text-sm text-stone-700 outline-none focus:border-[#a8845c]">
+          <option value="">Все категории</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="grid" class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+    <div id="emptyState" class="hidden mt-8 rounded-2xl border border-dashed border-stone-300 bg-white/50 px-6 py-14 text-center">
+      <p class="text-xl text-stone-700">Пока здесь пусто</p>
+      <p class="mx-auto mt-2 max-w-sm text-sm text-stone-400">Когда у изделия появится фото, оно покажется в витрине.</p>
+    </div>
+
+    <div id="errorState" class="hidden mt-8 rounded-2xl border border-red-200 bg-red-50 px-6 py-10 text-center">
+      <p class="text-lg text-red-800">Не удалось загрузить витрину</p>
+      <p id="errorText" class="mt-2 text-sm text-red-600"></p>
+      <button id="retryBtn" type="button" class="mt-4 rounded-full bg-stone-900 px-5 py-2.5 text-sm font-medium text-white">Попробовать ещё раз</button>
+    </div>
+  </main>
+
+  <footer class="border-t border-stone-200/70 py-8 text-center text-[11px] tracking-wide text-stone-400">
+    Wely Jewelry · украшения ручной работы
+  </footer>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzFnNUA8zITOqor5csYmdbOo2VMwcDH2yZ99N_g6esIJdWMmSWmxJTWemhBGMupxq60/exec';
+    const BYN_SIGN_HTML = '\u00A0<svg class="byn-sign" aria-hidden="true" focusable="false"><use href="#byn-sign"></use></svg>';
+    const moneyFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+
+    const grid = document.getElementById('grid');
+    const countLabel = document.getElementById('countLabel');
+    const emptyState = document.getElementById('emptyState');
+    const errorState = document.getElementById('errorState');
+    const errorText = document.getElementById('errorText');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const retryBtn = document.getElementById('retryBtn');
+
+    let items = [];
+
+    function esc(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizePhotoURL(url) {
+      const raw = String(url || '').trim();
+      if (!raw) return '';
+      const driveFile = raw.match(/https?:\/\/drive\.google\.com\/file\/d\/([^/]+)/i);
+      if (driveFile) return 'https://lh3.googleusercontent.com/d/' + driveFile[1];
+      const driveOpen = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (driveOpen && /drive\.google\.com/.test(raw)) return 'https://lh3.googleusercontent.com/d/' + driveOpen[1];
+      return raw;
+    }
+
+    function numberOrNull(value) {
+      if (value === null || value === undefined || value === '') return null;
+      const num = Number(value);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    function moneyHtml(value) {
+      const num = numberOrNull(value);
+      if (num === null) return '<span class="text-stone-400">—</span>';
+      return '<span class="inline-flex items-baseline whitespace-nowrap">' + esc(moneyFormat.format(num)) + BYN_SIGN_HTML + '</span>';
+    }
+
+    function showSkeleton() {
+      grid.innerHTML = Array.from({ length: 6 }).map(() => (
+        '<div class="overflow-hidden rounded-2xl border border-stone-200 bg-white">' +
+          '<div class="skeleton aspect-[4/5] w-full"></div>' +
+          '<div class="p-4 space-y-3">' +
+            '<div class="skeleton h-3 w-20 rounded"></div>' +
+            '<div class="skeleton h-5 w-3/4 rounded"></div>' +
+            '<div class="skeleton h-5 w-24 rounded"></div>' +
+          '</div>' +
+        '</div>'
+      )).join('');
+    }
+
+    function render() {
+      const cat = categoryFilter.value;
+      const visible = items.filter((item) => !cat || item.Category === cat);
+
+      const categories = [...new Set(items.map((i) => i.Category).filter(Boolean))];
+      const current = categoryFilter.value;
+      categoryFilter.innerHTML = '<option value="">Все категории</option>' + categories.map((c) =>
+        '<option value="' + esc(c) + '"' + (c === current ? ' selected' : '') + '>' + esc(c) + '</option>'
+      ).join('');
+
+      countLabel.textContent = visible.length ? (visible.length + ' шт.') : 'Нет товаров в этой категории';
+
+      if (!visible.length) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = visible.map((item) => {
+        const photo = esc(normalizePhotoURL(item.PhotoURL || ''));
+        const name = esc(item.Item || 'Украшение');
+        const category = esc(item.Category || 'Украшение');
+        const statusBadge = item.Status === 'Order'
+          ? '<span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-medium text-amber-700">Под заказ</span>'
+          : '<span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-medium text-emerald-700">В наличии</span>';
+        return (
+          '<article class="card overflow-hidden rounded-2xl border border-stone-200 bg-white">' +
+            '<div class="photo-wrap aspect-[4/5] overflow-hidden">' +
+              '<img src="' + photo + '" alt="' + name + '" loading="lazy" class="h-full w-full object-cover" onerror="this.style.display=\'none\';this.parentElement.innerHTML=\'<div class=\\\'flex h-full items-center justify-center text-sm text-stone-400\\\'>Фото недоступно</div>\'">' +
+            '</div>' +
+            '<div class="p-4">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<p class="text-[10px] font-medium uppercase tracking-[0.16em] text-stone-400">' + category + '</p>' +
+                statusBadge +
+              '</div>' +
+              '<h3 class="mt-2 text-[17px] font-medium leading-snug text-stone-900">' + name + '</h3>' +
+              '<p class="mt-2 text-lg font-semibold text-stone-900">' + moneyHtml(item.ListPrice) + '</p>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join('');
+    }
+
+    async function load() {
+      errorState.classList.add('hidden');
+      emptyState.classList.add('hidden');
+      showSkeleton();
+      countLabel.textContent = 'Загружаем…';
+      try {
+        const res = await fetch(API_URL + '?action=public', { method: 'GET' });
+        const data = await res.json();
+        if (!Array.isArray(data)) {
+          throw new Error((data && data.error) || 'Неожиданный ответ сервера');
+        }
+        items = data.filter((item) => item && item.PhotoURL);
+        render();
+      } catch (err) {
+        grid.innerHTML = '';
+        errorText.textContent = (err && err.message) ? err.message : 'Ошибка загрузки';
+        errorState.classList.remove('hidden');
+        countLabel.textContent = 'Не удалось загрузить';
+      }
+    }
+
+    categoryFilter.addEventListener('change', render);
+    retryBtn.addEventListener('click', load);
+    load();
+  </script>
+</body>
+</html>

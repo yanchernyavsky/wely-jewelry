@@ -315,7 +315,7 @@
     </main>
 
     <footer class="border-t border-stone-200/70 py-6 text-center text-[11px] tracking-wide text-stone-400">
-      Wely Jewelry · данные хранятся в Google Таблице
+      Wely Jewelry · данные хранятся в Google Таблице · <a href="shop.html" class="underline decoration-stone-300 underline-offset-2 hover:text-stone-600">Витрина</a>
     </footer>
   </div>
 
@@ -354,6 +354,11 @@
         <div>
           <label for="addNotes" class="label">Заметки</label>
           <textarea id="addNotes" rows="3" class="input resize-none" placeholder="Материалы, размер, упаковка…"></textarea>
+        </div>
+        <div>
+          <label for="addPhotoURL" class="label">Фото (ссылка)</label>
+          <input id="addPhotoURL" type="url" class="input" placeholder="https://...">
+          <p class="mt-1.5 text-[11px] text-stone-400">Если есть фото — карточка появится на витрине.</p>
         </div>
         <label for="addOrder" class="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
           <input id="addOrder" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#a8845c]">
@@ -467,6 +472,11 @@
           <label for="editNotes" class="label">Заметки</label>
           <textarea id="editNotes" rows="2" class="input resize-none"></textarea>
         </div>
+        <div>
+          <label for="editPhotoURL" class="label">Фото (ссылка)</label>
+          <input id="editPhotoURL" type="url" class="input" placeholder="https://...">
+          <p class="mt-1.5 text-[11px] text-stone-400">Если есть фото — карточка появится на витрине.</p>
+        </div>
         <p id="editError" class="form-error hidden"></p>
         <div class="flex gap-2 pt-1">
           <button type="button" data-close class="btn-ghost flex-1">Отмена</button>
@@ -569,6 +579,7 @@
       addCategory: $('addCategory'),
       addPrice: $('addPrice'),
       addNotes: $('addNotes'),
+      addPhotoURL: $('addPhotoURL'),
       addOrder: $('addOrder'),
       addError: $('addError'),
 
@@ -591,6 +602,7 @@
       editSalePrice: $('editSalePrice'),
       editBuyer: $('editBuyer'),
       editNotes: $('editNotes'),
+      editPhotoURL: $('editPhotoURL'),
       editError: $('editError'),
 
       loader: $('loader'),
@@ -610,6 +622,16 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function normalizePhotoURL(url) {
+      const raw = String(url || '').trim();
+      if (!raw) return '';
+      const driveFile = raw.match(/https?:\/\/drive\.google\.com\/file\/d\/([^/]+)/i);
+      if (driveFile) return 'https://lh3.googleusercontent.com/d/' + driveFile[1];
+      const driveOpen = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (driveOpen && /drive\.google\.com/.test(raw)) return 'https://lh3.googleusercontent.com/d/' + driveOpen[1];
+      return raw;
     }
 
     function numberOrNull(value) {
@@ -1010,6 +1032,12 @@
         ? '<p class="item-text mt-2 line-clamp-2 text-xs leading-relaxed text-stone-400">' + esc(item.Notes) + '</p>'
         : '';
 
+      const photo = item.PhotoURL
+        ? '<div class="mt-3 overflow-hidden rounded-xl border border-stone-100 bg-stone-50">' +
+            '<img src="' + esc(normalizePhotoURL(item.PhotoURL)) + '" alt="' + esc(item.Item) + '" loading="lazy" class="h-36 w-full object-cover" onerror="this.parentElement.style.display=\'none\'">' +
+          '</div>'
+        : '';
+
       const sellButton = isSold
         ? '<span class="text-[10px] uppercase tracking-[0.16em] text-stone-300">Продажа</span>'
         : '<button type="button" data-action="sell" data-id="' + id + '" class="btn-primary btn-sm btn-sell">Продать</button>';
@@ -1021,6 +1049,7 @@
           '</span>' +
           statusBadge +
         '</div>' +
+        photo +
         '<h3 class="item-text mt-3 text-[15px] font-medium leading-snug text-stone-900">' + esc(item.Item) + '</h3>' +
         '<p class="mt-1">' + priceHtml + '</p>' +
         meta +
@@ -1269,6 +1298,7 @@
       els.editSalePrice.value = numberOrNull(item.SalePrice) !== null ? item.SalePrice : '';
       els.editBuyer.value = item.Buyer || '';
       els.editNotes.value = item.Notes || '';
+      els.editPhotoURL.value = item.PhotoURL || '';
       els.editError.classList.add('hidden');
 
       toggleEditSaleFields();
@@ -1325,6 +1355,7 @@
           category: category,
           listPrice: parseNumber(els.addPrice.value),
           notes: els.addNotes.value.trim(),
+          photoURL: els.addPhotoURL.value.trim(),
           status: els.addOrder.checked ? 'Order' : 'In Stock'
         }),
         'Изделие добавлено',
@@ -1414,7 +1445,8 @@
         saleDate: saleDate,
         salePrice: isSold ? salePrice : '',
         buyer: buyer,
-        notes: els.editNotes.value.trim()
+        notes: els.editNotes.value.trim(),
+        photoURL: els.editPhotoURL.value.trim()
       };
 
       const prev = items.slice();
@@ -1428,7 +1460,8 @@
           SaleDate: saleDate,
           SalePrice: isSold ? (salePrice !== null ? salePrice : listPrice) : null,
           Buyer: buyer,
-          Notes: payload.notes
+          Notes: payload.notes,
+          PhotoURL: payload.photoURL
         });
       });
       render();
