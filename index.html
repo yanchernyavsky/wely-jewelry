@@ -358,7 +358,14 @@
         <div>
           <label for="addPhotoURL" class="label">Фото (ссылка)</label>
           <input id="addPhotoURL" type="url" class="input" placeholder="https://...">
-          <p class="mt-1.5 text-[11px] text-stone-400">Если есть фото — карточка появится на витрине.</p>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <label class="btn-ghost !px-3 !py-2 !text-xs cursor-pointer shrink-0">
+              <input id="addPhotoFile" type="file" accept="image/*" class="hidden">
+              <span>Загрузить фото</span>
+            </label>
+            <span id="addPhotoStatus" class="text-xs text-stone-400">или вставьте ссылку вручную</span>
+          </div>
+          <p class="mt-1.5 text-[11px] text-stone-400">Фото из галереи загрузится на ваш Google Диск. Если есть фото, карточка появится на витрине.</p>
         </div>
         <label for="addOrder" class="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
           <input id="addOrder" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#a8845c]">
@@ -475,7 +482,14 @@
         <div>
           <label for="editPhotoURL" class="label">Фото (ссылка)</label>
           <input id="editPhotoURL" type="url" class="input" placeholder="https://...">
-          <p class="mt-1.5 text-[11px] text-stone-400">Если есть фото — карточка появится на витрине.</p>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <label class="btn-ghost !px-3 !py-2 !text-xs cursor-pointer shrink-0">
+              <input id="editPhotoFile" type="file" accept="image/*" class="hidden">
+              <span>Загрузить фото</span>
+            </label>
+            <span id="editPhotoStatus" class="text-xs text-stone-400">или вставьте ссылку вручную</span>
+          </div>
+          <p class="mt-1.5 text-[11px] text-stone-400">Фото из галереи загрузится на ваш Google Диск. Если есть фото, карточка появится на витрине.</p>
         </div>
         <p id="editError" class="form-error hidden"></p>
         <div class="flex gap-2 pt-1">
@@ -580,6 +594,8 @@
       addPrice: $('addPrice'),
       addNotes: $('addNotes'),
       addPhotoURL: $('addPhotoURL'),
+      addPhotoFile: $('addPhotoFile'),
+      addPhotoStatus: $('addPhotoStatus'),
       addOrder: $('addOrder'),
       addError: $('addError'),
 
@@ -603,6 +619,8 @@
       editBuyer: $('editBuyer'),
       editNotes: $('editNotes'),
       editPhotoURL: $('editPhotoURL'),
+      editPhotoFile: $('editPhotoFile'),
+      editPhotoStatus: $('editPhotoStatus'),
       editError: $('editError'),
 
       loader: $('loader'),
@@ -1268,6 +1286,7 @@
       els.addForm.reset();
       els.addCategory.value = '';
       els.addError.classList.add('hidden');
+      setPhotoStatus(els.addPhotoStatus, 'или вставьте ссылку вручную', 'loading');
       openModal(els.modalAdd);
     }
 
@@ -1300,6 +1319,7 @@
       els.editNotes.value = item.Notes || '';
       els.editPhotoURL.value = item.PhotoURL || '';
       els.editError.classList.add('hidden');
+      setPhotoStatus(els.editPhotoStatus, item.PhotoURL ? 'Фото уже добавлено' : 'или вставьте ссылку вручную', item.PhotoURL ? 'ok' : 'loading');
 
       toggleEditSaleFields();
       openModal(els.modalEdit);
@@ -1307,6 +1327,118 @@
 
     function findItemById(id) {
       return items.find((item) => String(item.ID) === String(id));
+    }
+
+    /* ============================================================
+       PHOTO UPLOAD
+       ============================================================ */
+    let uploadingPhoto = false;
+
+    function setPhotoStatus(el, message, kind) {
+      el.textContent = message;
+      el.className = 'text-xs ' + (kind === 'error' ? 'text-red-600' : kind === 'ok' ? 'text-emerald-700' : 'text-stone-400');
+    }
+
+    function readFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Не удалось прочитать файл'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Не удалось открыть фото'));
+        img.src = src;
+      });
+    }
+
+    async function compressImage(file, maxSize, quality) {
+      const dataUrl = await readFileAsDataURL(file);
+      const img = await loadImage(dataUrl);
+      let width = img.width || 1;
+      let height = img.height || 1;
+      const scale = Math.min(1, maxSize / Math.max(width, height));
+      width = Math.max(1, Math.round(width * scale));
+      height = Math.max(1, Math.round(height * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const out = canvas.toDataURL('image/jpeg', quality);
+      return {
+        data: out.split(',')[1],
+        mimeType: 'image/jpeg',
+        name: (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg'
+      };
+    }
+
+    async function preparePhotoForUpload(file) {
+      const maxOriginalBytes = 6 * 1024 * 1024;
+      try {
+        return await compressImage(file, 1600, 0.82);
+      } catch (err) {
+        // Fallback for formats the browser can't draw (e.g. some HEIC cases): upload original if small enough.
+        if (file.size > maxOriginalBytes) {
+          throw new Error('Не удалось подготовить фото. Попробуйте выбрать другое фото или вставить ссылку.');
+        }
+        const dataUrl = await readFileAsDataURL(file);
+        const base64 = String(dataUrl).split(',')[1] || '';
+        if (!base64) throw new Error('Не удалось прочитать фото');
+        return {
+          data: base64,
+          mimeType: file.type || 'image/jpeg',
+          name: file.name || 'photo.jpg'
+        };
+      }
+    }
+
+    async function uploadPhotoFile(file, statusEl, targetInput) {
+      if (!file) return;
+      if (!navigator.onLine) {
+        setPhotoStatus(statusEl, 'Нет интернета.', 'error');
+        return;
+      }
+
+      uploadingPhoto = true;
+      setPhotoStatus(statusEl, 'Подготавливаем фото…', 'loading');
+      try {
+        const prepared = await preparePhotoForUpload(file);
+        setPhotoStatus(statusEl, 'Загружаем фото…', 'loading');
+
+        const data = await api.post({
+          action: 'upload_photo',
+          name: prepared.name,
+          mimeType: prepared.mimeType,
+          data: prepared.data
+        });
+
+        if (data && data.error === 'Unauthorized') {
+          handleUnauthorized();
+          throw new Error('Сессия истекла. Войдите снова.');
+        }
+        if (!data || !data.success || !data.url) {
+          throw new Error((data && data.error) || 'Не удалось загрузить фото');
+        }
+
+        targetInput.value = data.url;
+        setPhotoStatus(statusEl, 'Фото загружено ✓', 'ok');
+        showToast('Фото загружено');
+      } catch (err) {
+        console.error(err);
+        setPhotoStatus(statusEl, err.message || 'Ошибка загрузки фото', 'error');
+      } finally {
+        uploadingPhoto = false;
+      }
     }
 
     /* ============================================================
@@ -1332,6 +1464,11 @@
        ============================================================ */
     els.addForm.addEventListener('submit', async (event) => {
       event.preventDefault();
+
+      if (uploadingPhoto) {
+        showFormError(els.addError, 'Подождите — фото ещё загружается');
+        return;
+      }
 
       const name = els.addItem.value.trim();
       if (!name) {
@@ -1414,6 +1551,11 @@
     els.editForm.addEventListener('submit', async (event) => {
       event.preventDefault();
 
+      if (uploadingPhoto) {
+        showFormError(els.editError, 'Подождите — фото ещё загружается');
+        return;
+      }
+
       const name = els.editItem.value.trim();
       if (!name) {
         showFormError(els.editError, 'Укажите название изделия');
@@ -1491,6 +1633,18 @@
     els.categoryFilter.addEventListener('change', () => {
       categoryFilter = els.categoryFilter.value;
       render();
+    });
+
+    els.addPhotoFile.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (file) await uploadPhotoFile(file, els.addPhotoStatus, els.addPhotoURL);
+    });
+
+    els.editPhotoFile.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (file) await uploadPhotoFile(file, els.editPhotoStatus, els.editPhotoURL);
     });
 
     els.dateFrom.addEventListener('change', () => {
