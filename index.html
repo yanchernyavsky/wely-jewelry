@@ -480,13 +480,17 @@
           <textarea id="editNotes" rows="2" class="input resize-none"></textarea>
         </div>
         <div>
-          <label for="editPhotoURL" class="label">Фото (ссылка)</label>
+          <label for="editPhotoURL" class="label">Фото</label>
+          <div id="editPhotoPreviewWrap" class="mb-2 hidden">
+            <img id="editPhotoPreview" alt="" class="h-28 w-28 rounded-xl border border-stone-200 object-cover">
+          </div>
           <input id="editPhotoURL" type="url" class="input" placeholder="https://...">
           <div class="mt-2 flex flex-wrap items-center gap-2">
             <label class="btn-ghost !px-3 !py-2 !text-xs cursor-pointer shrink-0">
               <input id="editPhotoFile" type="file" accept="image/*" class="hidden">
               <span>Загрузить фото</span>
             </label>
+            <button id="editPhotoRemove" type="button" class="btn-ghost !px-3 !py-2 !text-xs hidden">Удалить фото</button>
             <span id="editPhotoStatus" class="text-xs text-stone-400">или вставьте ссылку вручную</span>
           </div>
           <p class="mt-1.5 text-[11px] text-stone-400">Фото из галереи загрузится на ваш Google Диск. Если есть фото, карточка появится на витрине.</p>
@@ -621,6 +625,9 @@
       editPhotoURL: $('editPhotoURL'),
       editPhotoFile: $('editPhotoFile'),
       editPhotoStatus: $('editPhotoStatus'),
+      editPhotoPreview: $('editPhotoPreview'),
+      editPhotoPreviewWrap: $('editPhotoPreviewWrap'),
+      editPhotoRemove: $('editPhotoRemove'),
       editError: $('editError'),
 
       loader: $('loader'),
@@ -702,6 +709,40 @@
     function shortDate(iso) {
       const parts = String(iso).split('-');
       return parts.length === 3 ? parts[2] + '.' + parts[1] : String(iso);
+    }
+
+    // IDs are generated from Date.now(), so they carry the date the item was added.
+    function addedDate(item) {
+      const raw = String(item && item.ID != null ? item.ID : '').trim();
+      if (!/^\d{13}$/.test(raw)) return null;
+
+      const date = new Date(Number(raw));
+      if (isNaN(date.getTime())) return null;
+      if (date.getFullYear() < 2015 || date.getTime() > Date.now() + 86400000) return null;
+
+      return date;
+    }
+
+    function daysInStock(item) {
+      const added = addedDate(item);
+      if (!added) return null;
+
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const start = new Date(added.getFullYear(), added.getMonth(), added.getDate());
+      return Math.max(0, Math.round((today - start) / 86400000));
+    }
+
+    function stockAgeText(days) {
+      if (days <= 0) return 'добавлено сегодня';
+
+      const mod10 = days % 10;
+      const mod100 = days % 100;
+      let word = 'дней';
+      if (mod10 === 1 && mod100 !== 11) word = 'день';
+      else if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) word = 'дня';
+
+      return days + ' ' + word + ' в наличии';
     }
 
     function parseNumber(value) {
@@ -814,17 +855,54 @@
       els.loader.classList.toggle('flex', !!on);
     }
 
-    function showToast(message, type) {
-      const errorStyle = type === 'error';
-      els.toast.className = 'fixed bottom-6 left-1/2 z-[80] -translate-x-1/2 rounded-full px-4 py-2 text-sm shadow-lg transition-all duration-300 ' +
-        (errorStyle ? 'bg-red-600 text-white' : 'bg-stone-900 text-white');
-      els.toast.textContent = message;
-      els.toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+    function hideToast() {
+      els.toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+    }
 
+    function resetToast() {
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        els.toast.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
-      }, 3200);
+      toastTimer = null;
+      els.toast.innerHTML = '';
+    }
+
+    function showToast(message, type) {
+      resetToast();
+
+      const errorStyle = type === 'error';
+      els.toast.className = 'pointer-events-none fixed bottom-6 left-1/2 z-[80] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full px-4 py-2 text-sm shadow-lg transition-all duration-300 ' +
+        (errorStyle ? 'bg-red-600 text-white' : 'bg-stone-900 text-white');
+
+      const text = document.createElement('span');
+      text.textContent = message;
+      els.toast.appendChild(text);
+
+      els.toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+      toastTimer = setTimeout(hideToast, 3200);
+    }
+
+    // Toast with an action button (e.g. "Отменить" after delete).
+    function showUndoToast(message, seconds, onUndo) {
+      resetToast();
+
+      els.toast.className = 'fixed bottom-6 left-1/2 z-[80] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-2xl bg-stone-900 px-4 py-2.5 text-sm text-white shadow-lg transition-all duration-300';
+
+      const text = document.createElement('span');
+      text.className = 'min-w-0';
+      text.textContent = message;
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'shrink-0 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/25';
+      button.textContent = 'Отменить';
+      button.addEventListener('click', () => {
+        resetToast();
+        hideToast();
+        onUndo();
+      });
+
+      els.toast.append(text, button);
+      els.toast.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
+      toastTimer = setTimeout(hideToast, seconds * 1000);
     }
 
     function showFormError(element, message) {
@@ -1050,6 +1128,20 @@
         ? '<p class="item-text mt-2 line-clamp-2 text-xs leading-relaxed text-stone-400">' + esc(item.Notes) + '</p>'
         : '';
 
+      let ageHtml = '';
+      if (!isSold) {
+        const days = daysInStock(item);
+        if (days !== null) {
+          const tone = days >= 120
+            ? 'bg-red-50 text-red-700'
+            : days >= 60
+              ? 'bg-amber-50 text-amber-700'
+              : 'bg-stone-100 text-stone-500';
+          ageHtml = '<p class="mt-1.5"><span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ' + tone + '"' +
+            ' title="Добавлено ' + esc(formatDateRu(toISODate(addedDate(item)))) + '">' + stockAgeText(days) + '</span></p>';
+        }
+      }
+
       const photo = item.PhotoURL
         ? '<div class="mt-3 overflow-hidden rounded-xl border border-stone-100 bg-stone-50">' +
             '<img src="' + esc(normalizePhotoURL(item.PhotoURL)) + '" alt="' + esc(item.Item) + '" loading="lazy" class="h-36 w-full object-cover" onerror="this.parentElement.style.display=\'none\'">' +
@@ -1070,6 +1162,7 @@
         photo +
         '<h3 class="item-text mt-3 text-[15px] font-medium leading-snug text-stone-900">' + esc(item.Item) + '</h3>' +
         '<p class="mt-1">' + priceHtml + '</p>' +
+        ageHtml +
         meta +
         notes +
         '<div class="mt-3 flex items-center justify-between gap-2 border-t border-stone-100 pt-3">' +
@@ -1320,6 +1413,7 @@
       els.editPhotoURL.value = item.PhotoURL || '';
       els.editError.classList.add('hidden');
       setPhotoStatus(els.editPhotoStatus, item.PhotoURL ? 'Фото уже добавлено' : 'или вставьте ссылку вручную', item.PhotoURL ? 'ok' : 'loading');
+      refreshEditPhotoPreview();
 
       toggleEditSaleFields();
       openModal(els.modalEdit);
@@ -1337,6 +1431,20 @@
     function setPhotoStatus(el, message, kind) {
       el.textContent = message;
       el.className = 'text-xs ' + (kind === 'error' ? 'text-red-600' : kind === 'ok' ? 'text-emerald-700' : 'text-stone-400');
+    }
+
+    function refreshEditPhotoPreview() {
+      const url = normalizePhotoURL(els.editPhotoURL.value.trim());
+
+      if (url) {
+        els.editPhotoPreview.src = url;
+        els.editPhotoPreviewWrap.classList.remove('hidden');
+        els.editPhotoRemove.classList.remove('hidden');
+      } else {
+        els.editPhotoPreview.removeAttribute('src');
+        els.editPhotoPreviewWrap.classList.add('hidden');
+        els.editPhotoRemove.classList.add('hidden');
+      }
     }
 
     function readFileAsDataURL(file) {
@@ -1402,7 +1510,7 @@
       }
     }
 
-    async function uploadPhotoFile(file, statusEl, targetInput) {
+    async function uploadPhotoFile(file, statusEl, targetInput, onDone) {
       if (!file) return;
       if (!navigator.onLine) {
         setPhotoStatus(statusEl, 'Нет интернета.', 'error');
@@ -1433,6 +1541,7 @@
         targetInput.value = data.url;
         setPhotoStatus(statusEl, 'Фото загружено ✓', 'ok');
         showToast('Фото загружено');
+        if (typeof onDone === 'function') onDone();
       } catch (err) {
         console.error(err);
         setPhotoStatus(statusEl, err.message || 'Ошибка загрузки фото', 'error');
@@ -1445,18 +1554,50 @@
        ACTIONS
        ============================================================ */
     async function deleteItem(item) {
-      const confirmed = window.confirm('Удалить «' + (item.Item || 'изделие') + '»?\nЭто действие нельзя отменить.');
-      if (!confirmed) return;
-
       const prev = items.slice();
       items = items.filter((it) => String(it.ID) !== String(item.ID));
       render();
 
-      syncMutation(
-        () => api.post({ action: 'delete', id: item.ID }),
-        'Изделие удалено',
-        prev
-      );
+      try {
+        const data = await api.post({ action: 'delete', id: item.ID });
+        if (isUnauthorized(data)) {
+          handleUnauthorized();
+          return;
+        }
+        if (data && data.error) throw new Error(data.error);
+        if (Array.isArray(data.items)) {
+          items = data.items;
+          render();
+        }
+        showUndoToast('Удалено: ' + (item.Item || 'изделие'), 8, () => restoreItem(item));
+      } catch (err) {
+        items = prev;
+        render();
+        showToast('Не удалось удалить: ' + (err && err.message ? err.message : 'ошибка'), 'error');
+      }
+    }
+
+    async function restoreItem(item) {
+      setLoading(true);
+      try {
+        const data = await api.post({ action: 'restore', item: item });
+        if (isUnauthorized(data)) {
+          handleUnauthorized();
+          return;
+        }
+        if (!data || data.error || !data.success) {
+          throw new Error((data && data.error) || 'Не удалось восстановить изделие');
+        }
+        if (Array.isArray(data.items)) {
+          items = data.items;
+          render();
+        }
+        showToast('Изделие восстановлено');
+      } catch (err) {
+        showToast('Не удалось восстановить: ' + (err && err.message ? err.message : 'ошибка'), 'error');
+      } finally {
+        setLoading(false);
+      }
     }
 
     /* ============================================================
@@ -1644,8 +1785,16 @@
     els.editPhotoFile.addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
       e.target.value = '';
-      if (file) await uploadPhotoFile(file, els.editPhotoStatus, els.editPhotoURL);
+      if (file) await uploadPhotoFile(file, els.editPhotoStatus, els.editPhotoURL, refreshEditPhotoPreview);
     });
+
+    els.editPhotoRemove.addEventListener('click', () => {
+      els.editPhotoURL.value = '';
+      refreshEditPhotoPreview();
+      setPhotoStatus(els.editPhotoStatus, 'Фото будет удалено при сохранении', 'loading');
+    });
+
+    els.editPhotoURL.addEventListener('input', refreshEditPhotoPreview);
 
     els.dateFrom.addEventListener('change', () => {
       dateFrom = els.dateFrom.value;

@@ -90,6 +90,14 @@
 
     <div id="grid" class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
 
+    <div id="lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/85 p-4 backdrop-blur-sm">
+      <button id="lightboxClose" type="button" class="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-xl text-white transition hover:bg-white/25" aria-label="Закрыть">✕</button>
+      <figure class="flex max-h-full flex-col items-center">
+        <img id="lightboxImg" alt="" class="max-h-[78vh] w-auto max-w-full rounded-2xl object-contain">
+        <figcaption id="lightboxCaption" class="mt-4 text-center text-white"></figcaption>
+      </figure>
+    </div>
+
     <div id="emptyState" class="hidden mt-8 rounded-2xl border border-dashed border-stone-300 bg-white/50 px-6 py-14 text-center">
       <p class="text-xl text-stone-700">Пока здесь пусто</p>
       <p class="mx-auto mt-2 max-w-sm text-sm text-stone-400">Когда у изделия появится фото, оно покажется в витрине.</p>
@@ -118,6 +126,10 @@
     const errorText = document.getElementById('errorText');
     const categoryFilter = document.getElementById('categoryFilter');
     const retryBtn = document.getElementById('retryBtn');
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxCaption = document.getElementById('lightboxCaption');
+    const lightboxClose = document.getElementById('lightboxClose');
 
     let items = [];
 
@@ -150,6 +162,34 @@
       const num = numberOrNull(value);
       if (num === null) return '<span class="text-stone-400">—</span>';
       return '<span class="inline-flex items-baseline whitespace-nowrap">' + esc(moneyFormat.format(num)) + BYN_SIGN_HTML + '</span>';
+    }
+
+    // Google Photos URLs accept a size suffix: cards get a thumbnail, the lightbox the full picture.
+    function sizedPhotoURL(url, width) {
+      const src = normalizePhotoURL(url);
+      if (!src) return '';
+      if (/^https:\/\/lh3\.googleusercontent\.com\//i.test(src)) {
+        return src.split('=')[0] + '=w' + width;
+      }
+      return src;
+    }
+
+    function openLightbox(item) {
+      lightboxImg.src = sizedPhotoURL(item.PhotoURL, 1600);
+      lightboxImg.alt = item.Item || 'Украшение';
+      lightboxCaption.innerHTML =
+        '<p class="text-base font-medium">' + esc(item.Item || 'Украшение') + '</p>' +
+        '<p class="mt-1 text-sm text-white/80">' + esc(item.Category || 'Украшение') + ' · ' + moneyHtml(item.ListPrice) + '</p>';
+      lightbox.classList.remove('hidden');
+      lightbox.classList.add('flex');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeLightbox() {
+      lightbox.classList.add('hidden');
+      lightbox.classList.remove('flex');
+      lightboxImg.removeAttribute('src');
+      document.body.classList.remove('overflow-hidden');
     }
 
     function showSkeleton() {
@@ -185,7 +225,8 @@
 
       emptyState.classList.add('hidden');
       grid.innerHTML = visible.map((item) => {
-        const photo = esc(normalizePhotoURL(item.PhotoURL || ''));
+        const photo = esc(sizedPhotoURL(item.PhotoURL || '', 600));
+        const fullPhoto = esc(sizedPhotoURL(item.PhotoURL || '', 1600));
         const name = esc(item.Item || 'Украшение');
         const category = esc(item.Category || 'Украшение');
         const statusBadge = item.Status === 'Order'
@@ -193,9 +234,9 @@
           : '<span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-medium text-emerald-700">В наличии</span>';
         return (
           '<article class="card overflow-hidden rounded-2xl border border-stone-200 bg-white">' +
-            '<div class="photo-wrap aspect-[4/5] overflow-hidden">' +
-              '<img src="' + photo + '" alt="' + name + '" loading="lazy" class="h-full w-full object-cover" onerror="this.style.display=\'none\';this.parentElement.innerHTML=\'<div class=\\\'flex h-full items-center justify-center text-sm text-stone-400\\\'>Фото недоступно</div>\'">' +
-            '</div>' +
+            '<button type="button" class="photo-wrap block aspect-[4/5] w-full cursor-zoom-in overflow-hidden" data-photo="' + esc(fullPhoto) + '" data-name="' + name + '" data-category="' + category + '" data-price="' + esc(item.ListPrice == null ? '' : item.ListPrice) + '" aria-label="Открыть фото: ' + name + '">' +
+              '<img src="' + photo + '" alt="' + name + '" loading="lazy" decoding="async" class="h-full w-full object-cover" onerror="this.parentElement.removeAttribute(\'data-photo\');this.parentElement.innerHTML=\'<div class=\\\'flex h-full items-center justify-center text-sm text-stone-400\\\'>Фото недоступно</div>\'">' +
+            '</button>' +
             '<div class="p-4">' +
               '<div class="flex items-start justify-between gap-2">' +
                 '<p class="text-[10px] font-medium uppercase tracking-[0.16em] text-stone-400">' + category + '</p>' +
@@ -229,6 +270,25 @@
         countLabel.textContent = 'Не удалось загрузить';
       }
     }
+
+    grid.addEventListener('click', (event) => {
+      const trigger = event.target.closest('[data-photo]');
+      if (!trigger) return;
+      openLightbox({
+        PhotoURL: trigger.dataset.photo,
+        Item: trigger.dataset.name,
+        Category: trigger.dataset.category,
+        ListPrice: trigger.dataset.price
+      });
+    });
+
+    lightboxClose.addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', (event) => {
+      if (event.target === lightbox) closeLightbox();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !lightbox.classList.contains('hidden')) closeLightbox();
+    });
 
     categoryFilter.addEventListener('change', render);
     retryBtn.addEventListener('click', load);
