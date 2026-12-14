@@ -24,20 +24,7 @@
     }, { passive: false });
   </script>
 
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: { gold: '#a8845c', cream: '#f7f4ef' },
-          fontFamily: {
-            sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Arial', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css">
 
   <style>
     :root { --gold: #a8845c; }
@@ -237,7 +224,7 @@
           </div>
 
           <div class="rounded-2xl border border-stone-200 bg-white p-3 sm:p-4">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <div class="relative flex-1">
                 <svg class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                   <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
@@ -254,6 +241,11 @@
                 <option value="Брелок">Брелок</option>
                 <option value="Бусы">Бусы</option>
                 <option value="Другое">Другое</option>
+              </select>
+              <select id="sortSelect" class="input filter-select" aria-label="Сортировка">
+                <option value="new">Новые сверху</option>
+                <option value="price">Сначала дорогие</option>
+                <option value="old">Давно в наличии</option>
               </select>
             </div>
 
@@ -552,9 +544,12 @@
     let activeTab = 'all';
     let searchQuery = '';
     let categoryFilter = '';
+    let sortMode = 'new';
     let dateFrom = '';
     let dateTo = '';
     let chart = null;
+    let chartPromise = null;
+    let chartRenderToken = 0;
     let toastTimer = null;
     let searchTimer = null;
 
@@ -578,6 +573,7 @@
       tabs: $('tabs'),
       searchInput: $('searchInput'),
       categoryFilter: $('categoryFilter'),
+      sortSelect: $('sortSelect'),
       dateFilters: $('dateFilters'),
       dateFrom: $('dateFrom'),
       dateTo: $('dateTo'),
@@ -1024,6 +1020,14 @@
           return true;
         })
         .sort((a, b) => {
+          if (sortMode === 'price') {
+            const diff = (numberOrNull(b.ListPrice) || 0) - (numberOrNull(a.ListPrice) || 0);
+            if (diff) return diff;
+          } else if (sortMode === 'old') {
+            // The 13-digit ID is a timestamp, so ascending IDs = oldest first.
+            const diff = (Number(a.ID) || 0) - (Number(b.ID) || 0);
+            if (diff) return diff;
+          }
           if (activeTab === 'sold') {
             const dateA = a.SaleDate || '';
             const dateB = b.SaleDate || '';
@@ -1221,7 +1225,23 @@
       els.itemsGrid.innerHTML = list.map(itemCard).join('');
     }
 
-    function renderChart() {
+    // Chart.js is only downloaded when the statistics tab actually needs it.
+    function loadChartJs() {
+      if (window.Chart) return Promise.resolve(window.Chart);
+      if (!chartPromise) {
+        chartPromise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
+          script.onload = () => resolve(window.Chart);
+          script.onerror = () => { chartPromise = null; reject(new Error('Chart.js unavailable')); };
+          document.head.appendChild(script);
+        });
+      }
+      return chartPromise;
+    }
+
+    async function renderChart() {
+      const token = ++chartRenderToken;
       if (activeTab !== 'sold') {
         els.chartSection.classList.add('hidden');
         if (chart) { chart.destroy(); chart = null; }
@@ -1244,24 +1264,39 @@
 
       if (!dates.length) {
         els.salesChart.classList.add('hidden');
+        els.chartEmpty.textContent = 'Нет продаж за выбранный период';
         els.chartEmpty.classList.remove('hidden');
         els.chartEmpty.classList.add('flex');
         return;
       }
 
-      els.salesChart.classList.remove('hidden');
-      els.chartEmpty.classList.add('hidden');
-      els.chartEmpty.classList.remove('flex');
-
       const labels = dates.map(shortDate);
       const revenue = dates.map((date) => Math.round(grouped[date].revenue * 100) / 100);
       const counts = dates.map((date) => grouped[date].count);
 
-      Chart.defaults.font.family = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
-      Chart.defaults.font.size = 11;
-      Chart.defaults.color = '#78716c';
+      let ChartLib;
+      try {
+        ChartLib = await loadChartJs();
+      } catch (err) {
+        if (token === chartRenderToken) {
+          els.salesChart.classList.add('hidden');
+          els.chartEmpty.textContent = 'Не удалось загрузить график';
+          els.chartEmpty.classList.remove('hidden');
+          els.chartEmpty.classList.add('flex');
+        }
+        return;
+      }
+      if (token !== chartRenderToken || activeTab !== 'sold') return;
 
-      chart = new Chart(els.salesChart.getContext('2d'), {
+      els.salesChart.classList.remove('hidden');
+      els.chartEmpty.classList.add('hidden');
+      els.chartEmpty.classList.remove('flex');
+
+      ChartLib.defaults.font.family = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+      ChartLib.defaults.font.size = 11;
+      ChartLib.defaults.color = '#78716c';
+
+      chart = new ChartLib(els.salesChart.getContext('2d'), {
         type: 'bar',
         data: {
           labels: labels,
@@ -1780,6 +1815,11 @@
 
     els.categoryFilter.addEventListener('change', () => {
       categoryFilter = els.categoryFilter.value;
+      render();
+    });
+
+    els.sortSelect.addEventListener('change', () => {
+      sortMode = els.sortSelect.value;
       render();
     });
 
