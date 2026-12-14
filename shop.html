@@ -200,11 +200,18 @@
     }
 
     function openLightbox(item) {
-      lightboxImg.src = sizedPhotoURL(item.PhotoURL, 1600);
-      lightboxImg.alt = item.Item || 'Украшение';
+      const name = esc(item.Item || 'Украшение');
       lightboxCaption.innerHTML =
-        '<p class="text-base font-medium">' + esc(item.Item || 'Украшение') + '</p>' +
+        '<p class="text-base font-medium">' + name + '</p>' +
         '<p class="mt-1 text-sm text-white/80">' + esc(item.Category || 'Украшение') + ' · ' + moneyHtml(item.ListPrice) + '</p>';
+      lightboxImg.alt = item.Item || 'Украшение';
+      lightboxImg.classList.remove('hidden');
+      lightboxImg.onerror = () => {
+        lightboxImg.classList.add('hidden');
+        lightboxCaption.textContent = 'Фото недоступно';
+      };
+      lightboxImg.onload = () => lightboxImg.classList.remove('hidden');
+      lightboxImg.src = sizedPhotoURL(item.PhotoURL, 1600);
       lightbox.classList.remove('hidden');
       lightbox.classList.add('flex');
       document.body.classList.add('overflow-hidden');
@@ -213,7 +220,10 @@
     function closeLightbox() {
       lightbox.classList.add('hidden');
       lightbox.classList.remove('flex');
+      lightboxImg.onerror = null;
+      lightboxImg.onload = null;
       lightboxImg.removeAttribute('src');
+      lightboxImg.classList.remove('hidden');
       document.body.classList.remove('overflow-hidden');
     }
 

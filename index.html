@@ -365,6 +365,7 @@
             <span id="addPhotoStatus" class="text-xs text-stone-400">или вставьте ссылку вручную</span>
           </div>
           <p class="mt-1.5 text-[11px] text-stone-400">Фото из галереи загрузится на ваш Google Диск. Если есть фото, карточка появится на витрине.</p>
+          <p id="addPhotoError" class="form-error hidden"></p>
         </div>
         <label for="addOrder" class="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3">
           <input id="addOrder" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#a8845c]">
@@ -482,6 +483,7 @@
           <label for="editPhotoURL" class="label">Фото</label>
           <div id="editPhotoPreviewWrap" class="mb-2 hidden">
             <img id="editPhotoPreview" alt="" class="h-28 w-28 rounded-xl border border-stone-200 object-cover">
+            <span id="editPhotoPreviewError" class="hidden text-xs text-stone-400">Фото недоступно</span>
           </div>
           <input id="editPhotoURL" type="url" class="input" placeholder="https://...">
           <div class="mt-2 flex flex-wrap items-center gap-2">
@@ -493,6 +495,7 @@
             <span id="editPhotoStatus" class="text-xs text-stone-400">или вставьте ссылку вручную</span>
           </div>
           <p class="mt-1.5 text-[11px] text-stone-400">Фото из галереи загрузится на ваш Google Диск. Если есть фото, карточка появится на витрине.</p>
+          <p id="editPhotoError" class="form-error hidden"></p>
         </div>
         <p id="editError" class="form-error hidden"></p>
         <div class="flex gap-2 pt-1">
@@ -603,6 +606,7 @@
       addPhotoURL: $('addPhotoURL'),
       addPhotoFile: $('addPhotoFile'),
       addPhotoStatus: $('addPhotoStatus'),
+      addPhotoError: $('addPhotoError'),
       addOrder: $('addOrder'),
       addError: $('addError'),
 
@@ -630,7 +634,9 @@
       editPhotoStatus: $('editPhotoStatus'),
       editPhotoPreview: $('editPhotoPreview'),
       editPhotoPreviewWrap: $('editPhotoPreviewWrap'),
+      editPhotoPreviewError: $('editPhotoPreviewError'),
       editPhotoRemove: $('editPhotoRemove'),
+      editPhotoError: $('editPhotoError'),
       editError: $('editError'),
 
       loader: $('loader'),
@@ -1478,6 +1484,13 @@
     function refreshEditPhotoPreview() {
       const url = normalizePhotoURL(els.editPhotoURL.value.trim());
 
+      els.editPhotoPreviewError.classList.add('hidden');
+      els.editPhotoPreview.classList.remove('hidden');
+      els.editPhotoPreview.onerror = () => {
+        els.editPhotoPreview.classList.add('hidden');
+        els.editPhotoPreviewError.classList.remove('hidden');
+      };
+
       if (url) {
         els.editPhotoPreview.src = url;
         els.editPhotoPreviewWrap.classList.remove('hidden');
@@ -1487,6 +1500,64 @@
         els.editPhotoPreviewWrap.classList.add('hidden');
         els.editPhotoRemove.classList.add('hidden');
       }
+    }
+
+    const PHOTO_CHECK_TIMEOUT_MS = 6000;
+
+    function clearPhotoError(errorEl, inputEl) {
+      if (errorEl) errorEl.classList.add('hidden');
+      if (inputEl) inputEl.classList.remove('border-red-400');
+    }
+
+    /** Checks a pasted photo URL before it is saved: syntax + can it load. */
+    async function checkPhotoURL(value, errorEl, inputEl) {
+      const raw = String(value || '').trim();
+      clearPhotoError(errorEl, inputEl);
+      if (!raw) return true;
+
+      let parsed;
+      try {
+        parsed = new URL(raw);
+      } catch (_) {
+        showFormError(errorEl, 'Ссылка на фото некорректна');
+        if (inputEl) inputEl.classList.add('border-red-400');
+        return false;
+      }
+      if (!/^https?:$/i.test(parsed.protocol)) {
+        showFormError(errorEl, 'Нужна ссылка http:// или https://');
+        if (inputEl) inputEl.classList.add('border-red-400');
+        return false;
+      }
+
+      const normalized = normalizePhotoURL(raw);
+      const testUrl = /lh3\.googleusercontent\.com/i.test(normalized) && !/=w\d+$/i.test(normalized)
+        ? normalized + '=w120'
+        : normalized;
+
+      const result = await new Promise((resolve) => {
+        let finished = false;
+        let timer = null;
+        const img = new Image();
+        const finish = (outcome) => {
+          if (finished) return;
+          finished = true;
+          if (timer) clearTimeout(timer);
+          img.onload = null;
+          img.onerror = null;
+          resolve(outcome);
+        };
+        timer = setTimeout(() => { img.src = ''; finish(null); }, PHOTO_CHECK_TIMEOUT_MS);
+        img.onload = () => finish(true);
+        img.onerror = () => finish(false);
+        img.src = testUrl;
+      });
+
+      if (result === true) return true;
+      showFormError(errorEl, result === null
+        ? 'Не удалось проверить ссылку — попробуйте ещё раз'
+        : 'Фото по этой ссылке не открывается');
+      if (inputEl) inputEl.classList.add('border-red-400');
+      return false;
     }
 
     function readFileAsDataURL(file) {
@@ -1668,6 +1739,8 @@
 
       els.addError.classList.add('hidden');
 
+      if (!(await checkPhotoURL(els.addPhotoURL.value, els.addPhotoError, els.addPhotoURL))) return;
+
       const success = await runMutation(
         () => api.post({
           action: 'add',
@@ -1751,6 +1824,8 @@
       }
 
       els.editError.classList.add('hidden');
+
+      if (!(await checkPhotoURL(els.editPhotoURL.value, els.editPhotoError, els.editPhotoURL))) return;
 
       const id = els.editId.value;
       const isSold = els.editStatus.value === 'Sold';
@@ -1841,7 +1916,14 @@
       setPhotoStatus(els.editPhotoStatus, 'Фото будет удалено при сохранении', 'loading');
     });
 
-    els.editPhotoURL.addEventListener('input', refreshEditPhotoPreview);
+    els.editPhotoURL.addEventListener('input', () => {
+      clearPhotoError(els.editPhotoError, els.editPhotoURL);
+      refreshEditPhotoPreview();
+    });
+
+    els.addPhotoURL.addEventListener('input', () => {
+      clearPhotoError(els.addPhotoError, els.addPhotoURL);
+    });
 
     els.dateFrom.addEventListener('change', () => {
       dateFrom = els.dateFrom.value;
